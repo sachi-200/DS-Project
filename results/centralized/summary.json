@@ -1,0 +1,14 @@
+{
+  "raw_data_bytes": 47100000,
+  "model_bytes": 186920,
+  "config": {
+    "data": "data",
+    "out": "results/centralized",
+    "epochs": 30,
+    "batch_size": 32,
+    "lr": 0.05,
+    "momentum": 0.0,
+    "seed": 0,
+    "threads": 1
+  }
+}
