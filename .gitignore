@@ -1,9 +1,0 @@
-# experiment outputs
-results/
-figures/
-experiments.log
-slurm-*.out
-
-# python
-__pycache__/
-*.pyc
