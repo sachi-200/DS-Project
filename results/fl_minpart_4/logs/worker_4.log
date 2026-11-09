@@ -1,0 +1,37 @@
+17:57:35 [worker 4] loaded shard: 12000 samples, classes [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+17:57:35 [worker 4] registered with coordinator 127.0.0.1:50139
+17:57:39 [worker 4] straggling: extra 10.0s delay
+17:57:49 [worker 4] round 1: sent update (loss=0.4977, 12.71s)
+17:57:53 [worker 4] straggling: extra 10.0s delay
+17:58:03 [worker 4] round 2: sent update (loss=0.5068, 12.69s)
+17:58:06 [worker 4] straggling: extra 10.0s delay
+17:58:16 [worker 4] round 3: sent update (loss=0.1408, 12.70s)
+17:58:20 [worker 4] straggling: extra 10.0s delay
+17:58:30 [worker 4] round 4: sent update (loss=0.1408, 12.68s)
+17:58:34 [worker 4] straggling: extra 10.0s delay
+17:58:44 [worker 4] round 5: sent update (loss=0.1021, 13.55s)
+17:58:48 [worker 4] straggling: extra 10.0s delay
+17:58:58 [worker 4] round 6: sent update (loss=0.0858, 13.54s)
+17:59:01 [worker 4] round 7: sent update (loss=0.0824, 2.64s)
+17:59:13 [worker 4] round 8: sent update (loss=0.0708, 2.68s)
+17:59:19 [worker 4] round 9: sent update (loss=0.0597, 3.55s)
+17:59:31 [worker 4] straggling: extra 10.0s delay
+17:59:41 [worker 4] round 10: sent update (loss=0.0547, 12.63s)
+17:59:46 [worker 4] round 11: sent update (loss=0.0527, 3.55s)
+17:59:50 [worker 4] straggling: extra 10.0s delay
+18:00:00 [worker 4] round 12: sent update (loss=0.0485, 12.62s)
+18:00:04 [worker 4] straggling: extra 10.0s delay
+18:00:14 [worker 4] round 13: sent update (loss=0.0479, 12.62s)
+18:00:18 [worker 4] straggling: extra 10.0s delay
+18:00:28 [worker 4] round 14: sent update (loss=0.0476, 13.58s)
+18:00:32 [worker 4] straggling: extra 10.0s delay
+18:00:42 [worker 4] round 15: sent update (loss=0.0473, 13.65s)
+18:00:45 [worker 4] round 16: sent update (loss=0.0455, 3.20s)
+18:00:57 [worker 4] round 17: sent update (loss=0.0404, 2.68s)
+18:01:02 [worker 4] round 18: sent update (loss=0.0388, 2.64s)
+18:01:08 [worker 4] round 19: sent update (loss=0.0351, 3.56s)
+18:01:12 [worker 4] straggling: extra 10.0s delay
+18:01:22 [worker 4] round 20: sent update (loss=0.0306, 12.67s)
+18:01:26 [worker 4] straggling: extra 10.0s delay
+18:01:35 [worker 4] coordinator says shutdown: done
+18:01:36 [worker 4] round 21: sent update (loss=0.0330, 13.61s)

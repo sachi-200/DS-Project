@@ -1,0 +1,187 @@
+{"t": 3.126, "event": "start", "resumed": false, "round_id": 0, "version": 0, "config": {"host": "127.0.0.1", "port": 45767, "data": "data", "out": "results/fl_mixed", "rounds": 30, "expected_workers": 5, "register_timeout": 60.0, "min_participation": 3, "round_timeout": 30.0, "max_attempts": 5, "retry_backoff": 2.0, "heartbeat_timeout": 5.0, "local_epochs": 1, "batch_size": 32, "lr": 0.05, "momentum": 0.0, "seed": 0, "threads": 1, "resume": false, "crash_after_version": 0}}
+{"t": 3.301, "event": "register", "worker": 2, "peer": "127.0.0.1:54340", "num_samples": 18350, "reconnect": false}
+{"t": 3.311, "event": "register", "worker": 3, "peer": "127.0.0.1:54356", "num_samples": 2492, "reconnect": false}
+{"t": 3.332, "event": "register", "worker": 0, "peer": "127.0.0.1:54372", "num_samples": 18350, "reconnect": false}
+{"t": 3.348, "event": "register", "worker": 4, "peer": "127.0.0.1:54388", "num_samples": 2458, "reconnect": false}
+{"t": 3.374, "event": "register", "worker": 1, "peer": "127.0.0.1:54398", "num_samples": 18350, "reconnect": false}
+{"t": 1.613, "event": "accept", "worker": 3, "round_id": 1, "num_samples": 2492, "train_time_s": 0.574}
+{"t": 1.902, "event": "accept", "worker": 4, "round_id": 1, "num_samples": 2458, "train_time_s": 0.863}
+{"t": 5.056, "event": "accept", "worker": 1, "round_id": 1, "num_samples": 18350, "train_time_s": 4.017}
+{"t": 5.195, "event": "accept", "worker": 0, "round_id": 1, "num_samples": 18350, "train_time_s": 4.156}
+{"t": 5.278, "event": "accept", "worker": 2, "round_id": 1, "num_samples": 18350, "train_time_s": 4.24}
+{"t": 6.282, "event": "round_end", "round_id": 1, "version": 1, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.241}
+{"t": 6.83, "event": "accept", "worker": 4, "round_id": 2, "num_samples": 2458, "train_time_s": 0.53}
+{"t": 7.071, "event": "accept", "worker": 3, "round_id": 2, "num_samples": 2492, "train_time_s": 0.771}
+{"t": 10.317, "event": "accept", "worker": 0, "round_id": 2, "num_samples": 18350, "train_time_s": 4.017}
+{"t": 10.352, "event": "accept", "worker": 1, "round_id": 2, "num_samples": 18350, "train_time_s": 4.052}
+{"t": 10.522, "event": "accept", "worker": 2, "round_id": 2, "num_samples": 18350, "train_time_s": 4.222}
+{"t": 11.52, "event": "round_end", "round_id": 2, "version": 2, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.224}
+{"t": 12.079, "event": "accept", "worker": 4, "round_id": 3, "num_samples": 2458, "train_time_s": 0.544}
+{"t": 12.353, "event": "accept", "worker": 3, "round_id": 3, "num_samples": 2492, "train_time_s": 0.819}
+{"t": 15.488, "event": "accept", "worker": 1, "round_id": 3, "num_samples": 18350, "train_time_s": 3.954}
+{"t": 15.546, "event": "accept", "worker": 0, "round_id": 3, "num_samples": 18350, "train_time_s": 4.012}
+{"t": 15.591, "event": "accept", "worker": 2, "round_id": 3, "num_samples": 18350, "train_time_s": 4.056}
+{"t": 16.594, "event": "round_end", "round_id": 3, "version": 3, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.058}
+{"t": 17.17, "event": "accept", "worker": 3, "round_id": 4, "num_samples": 2492, "train_time_s": 0.569}
+{"t": 17.438, "event": "accept", "worker": 4, "round_id": 4, "num_samples": 2458, "train_time_s": 0.837}
+{"t": 20.388, "event": "accept", "worker": 0, "round_id": 4, "num_samples": 18350, "train_time_s": 3.787}
+{"t": 20.759, "event": "accept", "worker": 1, "round_id": 4, "num_samples": 18350, "train_time_s": 4.158}
+{"t": 20.887, "event": "accept", "worker": 2, "round_id": 4, "num_samples": 18350, "train_time_s": 4.286}
+{"t": 21.881, "event": "round_end", "round_id": 4, "version": 4, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.288}
+{"t": 22.434, "event": "accept", "worker": 4, "round_id": 5, "num_samples": 2458, "train_time_s": 0.527}
+{"t": 22.465, "event": "accept", "worker": 3, "round_id": 5, "num_samples": 2492, "train_time_s": 0.558}
+{"t": 25.9, "event": "accept", "worker": 2, "round_id": 5, "num_samples": 18350, "train_time_s": 3.993}
+{"t": 25.95, "event": "accept", "worker": 0, "round_id": 5, "num_samples": 18350, "train_time_s": 4.044}
+{"t": 26.253, "event": "accept", "worker": 1, "round_id": 5, "num_samples": 18350, "train_time_s": 4.346}
+{"t": 27.248, "event": "round_end", "round_id": 5, "version": 5, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.348}
+{"t": 27.827, "event": "accept", "worker": 3, "round_id": 6, "num_samples": 2492, "train_time_s": 0.564}
+{"t": 28.028, "event": "accept", "worker": 4, "round_id": 6, "num_samples": 2458, "train_time_s": 0.765}
+{"t": 31.078, "event": "accept", "worker": 0, "round_id": 6, "num_samples": 18350, "train_time_s": 3.815}
+{"t": 31.432, "event": "accept", "worker": 1, "round_id": 6, "num_samples": 18350, "train_time_s": 4.169}
+{"t": 31.481, "event": "accept", "worker": 2, "round_id": 6, "num_samples": 18350, "train_time_s": 4.218}
+{"t": 32.485, "event": "round_end", "round_id": 6, "version": 6, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.22}
+{"t": 33.033, "event": "accept", "worker": 4, "round_id": 7, "num_samples": 2458, "train_time_s": 0.541}
+{"t": 33.387, "event": "accept", "worker": 3, "round_id": 7, "num_samples": 2492, "train_time_s": 0.895}
+{"t": 36.285, "event": "accept", "worker": 0, "round_id": 7, "num_samples": 18350, "train_time_s": 3.794}
+{"t": 36.606, "event": "accept", "worker": 1, "round_id": 7, "num_samples": 18350, "train_time_s": 4.114}
+{"t": 36.839, "event": "accept", "worker": 2, "round_id": 7, "num_samples": 18350, "train_time_s": 4.348}
+{"t": 37.835, "event": "round_end", "round_id": 7, "version": 7, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.349}
+{"t": 38.38, "event": "accept", "worker": 4, "round_id": 8, "num_samples": 2458, "train_time_s": 0.531}
+{"t": 38.427, "event": "accept", "worker": 3, "round_id": 8, "num_samples": 2492, "train_time_s": 0.578}
+{"t": 41.874, "event": "accept", "worker": 0, "round_id": 8, "num_samples": 18350, "train_time_s": 4.025}
+{"t": 42.055, "event": "accept", "worker": 1, "round_id": 8, "num_samples": 18350, "train_time_s": 4.206}
+{"t": 42.113, "event": "accept", "worker": 2, "round_id": 8, "num_samples": 18350, "train_time_s": 4.264}
+{"t": 43.11, "event": "round_end", "round_id": 8, "version": 8, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.265}
+{"t": 43.648, "event": "accept", "worker": 4, "round_id": 9, "num_samples": 2458, "train_time_s": 0.528}
+{"t": 44.009, "event": "accept", "worker": 3, "round_id": 9, "num_samples": 2492, "train_time_s": 0.889}
+{"t": 47.172, "event": "accept", "worker": 2, "round_id": 9, "num_samples": 18350, "train_time_s": 4.052}
+{"t": 47.194, "event": "accept", "worker": 0, "round_id": 9, "num_samples": 18350, "train_time_s": 4.073}
+{"t": 47.293, "event": "accept", "worker": 1, "round_id": 9, "num_samples": 18350, "train_time_s": 4.172}
+{"t": 48.288, "event": "round_end", "round_id": 9, "version": 9, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.174}
+{"t": 48.83, "event": "accept", "worker": 4, "round_id": 10, "num_samples": 2458, "train_time_s": 0.526}
+{"t": 48.883, "event": "accept", "worker": 3, "round_id": 10, "num_samples": 2492, "train_time_s": 0.579}
+{"t": 52.387, "event": "accept", "worker": 0, "round_id": 10, "num_samples": 18350, "train_time_s": 4.083}
+{"t": 52.424, "event": "accept", "worker": 1, "round_id": 10, "num_samples": 18350, "train_time_s": 4.12}
+{"t": 52.499, "event": "accept", "worker": 2, "round_id": 10, "num_samples": 18350, "train_time_s": 4.196}
+{"t": 53.488, "event": "round_end", "round_id": 10, "version": 10, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.197}
+{"t": 54.03, "event": "accept", "worker": 4, "round_id": 11, "num_samples": 2458, "train_time_s": 0.527}
+{"t": 54.301, "event": "accept", "worker": 3, "round_id": 11, "num_samples": 2492, "train_time_s": 0.799}
+{"t": 57.463, "event": "accept", "worker": 2, "round_id": 11, "num_samples": 18350, "train_time_s": 3.96}
+{"t": 57.532, "event": "accept", "worker": 0, "round_id": 11, "num_samples": 18350, "train_time_s": 4.03}
+{"t": 58.0, "event": "accept", "worker": 1, "round_id": 11, "num_samples": 18350, "train_time_s": 4.497}
+{"t": 58.991, "event": "round_end", "round_id": 11, "version": 11, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.499}
+{"t": 59.834, "event": "accept", "worker": 4, "round_id": 12, "num_samples": 2458, "train_time_s": 0.827}
+{"t": 59.879, "event": "accept", "worker": 3, "round_id": 12, "num_samples": 2492, "train_time_s": 0.873}
+{"t": 62.812, "event": "accept", "worker": 0, "round_id": 12, "num_samples": 18350, "train_time_s": 3.805}
+{"t": 63.014, "event": "accept", "worker": 2, "round_id": 12, "num_samples": 18350, "train_time_s": 4.008}
+{"t": 63.078, "event": "accept", "worker": 1, "round_id": 12, "num_samples": 18350, "train_time_s": 4.071}
+{"t": 64.072, "event": "round_end", "round_id": 12, "version": 12, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.073}
+{"t": 64.623, "event": "accept", "worker": 4, "round_id": 13, "num_samples": 2458, "train_time_s": 0.536}
+{"t": 64.992, "event": "accept", "worker": 3, "round_id": 13, "num_samples": 2492, "train_time_s": 0.904}
+{"t": 68.074, "event": "accept", "worker": 2, "round_id": 13, "num_samples": 18350, "train_time_s": 3.987}
+{"t": 68.22, "event": "accept", "worker": 0, "round_id": 13, "num_samples": 18350, "train_time_s": 4.133}
+{"t": 68.227, "event": "accept", "worker": 1, "round_id": 13, "num_samples": 18350, "train_time_s": 4.14}
+{"t": 69.223, "event": "round_end", "round_id": 13, "version": 13, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.141}
+{"t": 69.764, "event": "accept", "worker": 4, "round_id": 14, "num_samples": 2458, "train_time_s": 0.527}
+{"t": 70.144, "event": "accept", "worker": 3, "round_id": 14, "num_samples": 2492, "train_time_s": 0.907}
+{"t": 73.051, "event": "accept", "worker": 0, "round_id": 14, "num_samples": 18350, "train_time_s": 3.814}
+{"t": 73.225, "event": "accept", "worker": 2, "round_id": 14, "num_samples": 18350, "train_time_s": 3.988}
+{"t": 73.647, "event": "accept", "worker": 1, "round_id": 14, "num_samples": 18350, "train_time_s": 4.41}
+{"t": 74.647, "event": "round_end", "round_id": 14, "version": 14, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.411}
+{"t": 75.208, "event": "accept", "worker": 3, "round_id": 15, "num_samples": 2492, "train_time_s": 0.552}
+{"t": 75.49, "event": "accept", "worker": 4, "round_id": 15, "num_samples": 2458, "train_time_s": 0.834}
+{"t": 78.466, "event": "accept", "worker": 0, "round_id": 15, "num_samples": 18350, "train_time_s": 3.81}
+{"t": 78.746, "event": "accept", "worker": 1, "round_id": 15, "num_samples": 18350, "train_time_s": 4.09}
+{"t": 79.003, "event": "accept", "worker": 2, "round_id": 15, "num_samples": 18350, "train_time_s": 4.348}
+{"t": 80.0, "event": "round_end", "round_id": 15, "version": 15, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.349}
+{"t": 80.543, "event": "accept", "worker": 4, "round_id": 16, "num_samples": 2458, "train_time_s": 0.528}
+{"t": 80.899, "event": "accept", "worker": 3, "round_id": 16, "num_samples": 2492, "train_time_s": 0.884}
+{"t": 83.831, "event": "accept", "worker": 0, "round_id": 16, "num_samples": 18350, "train_time_s": 3.816}
+{"t": 84.161, "event": "accept", "worker": 1, "round_id": 16, "num_samples": 18350, "train_time_s": 4.146}
+{"t": 84.307, "event": "accept", "worker": 2, "round_id": 16, "num_samples": 18350, "train_time_s": 4.293}
+{"t": 85.289, "event": "round_end", "round_id": 16, "version": 16, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.294}
+{"t": 85.861, "event": "accept", "worker": 3, "round_id": 17, "num_samples": 2492, "train_time_s": 0.564}
+{"t": 86.152, "event": "accept", "worker": 4, "round_id": 17, "num_samples": 2458, "train_time_s": 0.854}
+{"t": 89.33, "event": "accept", "worker": 2, "round_id": 17, "num_samples": 18350, "train_time_s": 4.033}
+{"t": 89.346, "event": "accept", "worker": 1, "round_id": 17, "num_samples": 18350, "train_time_s": 4.049}
+{"t": 89.38, "event": "accept", "worker": 0, "round_id": 17, "num_samples": 18350, "train_time_s": 4.083}
+{"t": 90.378, "event": "round_end", "round_id": 17, "version": 17, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.084}
+{"t": 90.925, "event": "accept", "worker": 4, "round_id": 18, "num_samples": 2458, "train_time_s": 0.532}
+{"t": 91.289, "event": "accept", "worker": 3, "round_id": 18, "num_samples": 2492, "train_time_s": 0.896}
+{"t": 94.454, "event": "accept", "worker": 2, "round_id": 18, "num_samples": 18350, "train_time_s": 4.061}
+{"t": 94.512, "event": "accept", "worker": 0, "round_id": 18, "num_samples": 18350, "train_time_s": 4.12}
+{"t": 94.54, "event": "accept", "worker": 1, "round_id": 18, "num_samples": 18350, "train_time_s": 4.147}
+{"t": 95.545, "event": "round_end", "round_id": 18, "version": 18, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.149}
+{"t": 96.083, "event": "accept", "worker": 4, "round_id": 19, "num_samples": 2458, "train_time_s": 0.524}
+{"t": 96.409, "event": "accept", "worker": 3, "round_id": 19, "num_samples": 2492, "train_time_s": 0.851}
+{"t": 99.604, "event": "accept", "worker": 2, "round_id": 19, "num_samples": 18350, "train_time_s": 4.046}
+{"t": 99.651, "event": "accept", "worker": 0, "round_id": 19, "num_samples": 18350, "train_time_s": 4.093}
+{"t": 99.733, "event": "accept", "worker": 1, "round_id": 19, "num_samples": 18350, "train_time_s": 4.175}
+{"t": 100.727, "event": "round_end", "round_id": 19, "version": 19, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.176}
+{"t": 101.644, "event": "accept", "worker": 3, "round_id": 20, "num_samples": 2492, "train_time_s": 0.902}
+{"t": 101.685, "event": "accept", "worker": 4, "round_id": 20, "num_samples": 2458, "train_time_s": 0.943}
+{"t": 104.564, "event": "accept", "worker": 0, "round_id": 20, "num_samples": 18350, "train_time_s": 3.823}
+{"t": 104.797, "event": "accept", "worker": 2, "round_id": 20, "num_samples": 18350, "train_time_s": 4.055}
+{"t": 104.852, "event": "accept", "worker": 1, "round_id": 20, "num_samples": 18350, "train_time_s": 4.11}
+{"t": 105.843, "event": "round_end", "round_id": 20, "version": 20, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.111}
+{"t": 106.403, "event": "accept", "worker": 3, "round_id": 21, "num_samples": 2492, "train_time_s": 0.545}
+{"t": 106.683, "event": "accept", "worker": 4, "round_id": 21, "num_samples": 2458, "train_time_s": 0.825}
+{"t": 109.659, "event": "accept", "worker": 0, "round_id": 21, "num_samples": 18350, "train_time_s": 3.801}
+{"t": 109.766, "event": "accept", "worker": 2, "round_id": 21, "num_samples": 18350, "train_time_s": 3.908}
+{"t": 110.232, "event": "accept", "worker": 1, "round_id": 21, "num_samples": 18350, "train_time_s": 4.374}
+{"t": 111.222, "event": "round_end", "round_id": 21, "version": 21, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.375}
+{"t": 111.884, "event": "accept", "worker": 3, "round_id": 22, "num_samples": 2492, "train_time_s": 0.647}
+{"t": 112.071, "event": "accept", "worker": 4, "round_id": 22, "num_samples": 2458, "train_time_s": 0.834}
+{"t": 115.137, "event": "accept", "worker": 1, "round_id": 22, "num_samples": 18350, "train_time_s": 3.9}
+{"t": 115.269, "event": "accept", "worker": 2, "round_id": 22, "num_samples": 18350, "train_time_s": 4.031}
+{"t": 115.314, "event": "accept", "worker": 0, "round_id": 22, "num_samples": 18350, "train_time_s": 4.077}
+{"t": 116.306, "event": "round_end", "round_id": 22, "version": 22, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.078}
+{"t": 116.92, "event": "accept", "worker": 3, "round_id": 23, "num_samples": 2492, "train_time_s": 0.593}
+{"t": 117.153, "event": "accept", "worker": 4, "round_id": 23, "num_samples": 2458, "train_time_s": 0.826}
+{"t": 120.36, "event": "accept", "worker": 2, "round_id": 23, "num_samples": 18350, "train_time_s": 4.033}
+{"t": 120.411, "event": "accept", "worker": 0, "round_id": 23, "num_samples": 18350, "train_time_s": 4.084}
+{"t": 120.438, "event": "accept", "worker": 1, "round_id": 23, "num_samples": 18350, "train_time_s": 4.112}
+{"t": 121.428, "event": "round_end", "round_id": 23, "version": 23, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.113}
+{"t": 122.059, "event": "accept", "worker": 3, "round_id": 24, "num_samples": 2492, "train_time_s": 0.616}
+{"t": 122.269, "event": "accept", "worker": 4, "round_id": 24, "num_samples": 2458, "train_time_s": 0.826}
+{"t": 125.482, "event": "accept", "worker": 2, "round_id": 24, "num_samples": 18350, "train_time_s": 4.039}
+{"t": 125.515, "event": "accept", "worker": 1, "round_id": 24, "num_samples": 18350, "train_time_s": 4.071}
+{"t": 125.571, "event": "accept", "worker": 0, "round_id": 24, "num_samples": 18350, "train_time_s": 4.128}
+{"t": 126.559, "event": "round_end", "round_id": 24, "version": 24, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.129}
+{"t": 127.141, "event": "accept", "worker": 3, "round_id": 25, "num_samples": 2492, "train_time_s": 0.574}
+{"t": 127.393, "event": "accept", "worker": 4, "round_id": 25, "num_samples": 2458, "train_time_s": 0.826}
+{"t": 130.39, "event": "accept", "worker": 0, "round_id": 25, "num_samples": 18350, "train_time_s": 3.823}
+{"t": 130.708, "event": "accept", "worker": 1, "round_id": 25, "num_samples": 18350, "train_time_s": 4.14}
+{"t": 130.817, "event": "accept", "worker": 2, "round_id": 25, "num_samples": 18350, "train_time_s": 4.25}
+{"t": 131.804, "event": "round_end", "round_id": 25, "version": 25, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.251}
+{"t": 132.342, "event": "accept", "worker": 4, "round_id": 26, "num_samples": 2458, "train_time_s": 0.525}
+{"t": 132.625, "event": "accept", "worker": 3, "round_id": 26, "num_samples": 2492, "train_time_s": 0.809}
+{"t": 135.659, "event": "accept", "worker": 0, "round_id": 26, "num_samples": 18350, "train_time_s": 3.842}
+{"t": 136.013, "event": "accept", "worker": 1, "round_id": 26, "num_samples": 18350, "train_time_s": 4.196}
+{"t": 136.061, "event": "accept", "worker": 2, "round_id": 26, "num_samples": 18350, "train_time_s": 4.245}
+{"t": 137.052, "event": "round_end", "round_id": 26, "version": 26, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.246}
+{"t": 137.658, "event": "accept", "worker": 3, "round_id": 27, "num_samples": 2492, "train_time_s": 0.589}
+{"t": 137.854, "event": "accept", "worker": 4, "round_id": 27, "num_samples": 2458, "train_time_s": 0.786}
+{"t": 140.849, "event": "accept", "worker": 0, "round_id": 27, "num_samples": 18350, "train_time_s": 3.781}
+{"t": 141.189, "event": "accept", "worker": 1, "round_id": 27, "num_samples": 18350, "train_time_s": 4.12}
+{"t": 141.312, "event": "accept", "worker": 2, "round_id": 27, "num_samples": 18350, "train_time_s": 4.244}
+{"t": 142.302, "event": "round_end", "round_id": 27, "version": 27, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.245}
+{"t": 142.844, "event": "accept", "worker": 4, "round_id": 28, "num_samples": 2458, "train_time_s": 0.527}
+{"t": 143.202, "event": "accept", "worker": 3, "round_id": 28, "num_samples": 2492, "train_time_s": 0.884}
+{"t": 146.1, "event": "accept", "worker": 0, "round_id": 28, "num_samples": 18350, "train_time_s": 3.783}
+{"t": 146.357, "event": "accept", "worker": 2, "round_id": 28, "num_samples": 18350, "train_time_s": 4.04}
+{"t": 146.657, "event": "accept", "worker": 1, "round_id": 28, "num_samples": 18350, "train_time_s": 4.34}
+{"t": 147.639, "event": "round_end", "round_id": 28, "version": 28, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.341}
+{"t": 148.18, "event": "accept", "worker": 4, "round_id": 29, "num_samples": 2458, "train_time_s": 0.527}
+{"t": 148.412, "event": "accept", "worker": 3, "round_id": 29, "num_samples": 2492, "train_time_s": 0.759}
+{"t": 151.442, "event": "accept", "worker": 0, "round_id": 29, "num_samples": 18350, "train_time_s": 3.788}
+{"t": 151.632, "event": "accept", "worker": 1, "round_id": 29, "num_samples": 18350, "train_time_s": 3.978}
+{"t": 151.867, "event": "accept", "worker": 2, "round_id": 29, "num_samples": 18350, "train_time_s": 4.213}
+{"t": 152.852, "event": "round_end", "round_id": 29, "version": 29, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.214}
+{"t": 153.384, "event": "accept", "worker": 4, "round_id": 30, "num_samples": 2458, "train_time_s": 0.525}
+{"t": 153.737, "event": "accept", "worker": 3, "round_id": 30, "num_samples": 2492, "train_time_s": 0.877}
+{"t": 156.655, "event": "accept", "worker": 0, "round_id": 30, "num_samples": 18350, "train_time_s": 3.796}
+{"t": 156.978, "event": "accept", "worker": 1, "round_id": 30, "num_samples": 18350, "train_time_s": 4.118}
+{"t": 157.001, "event": "accept", "worker": 2, "round_id": 30, "num_samples": 18350, "train_time_s": 4.142}
+{"t": 158.002, "event": "round_end", "round_id": 30, "version": 30, "status": "committed", "close_reason": "all_replied", "accepted": 5, "round_time_s": 4.143}
+{"t": 158.002, "event": "stop", "reason": "done", "version": 30}

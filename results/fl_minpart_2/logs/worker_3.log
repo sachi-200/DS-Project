@@ -1,0 +1,26 @@
+17:54:24 [worker 3] loaded shard: 12000 samples, classes [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+17:54:24 [worker 3] registered with coordinator 127.0.0.1:39799
+17:54:30 [worker 3] straggling: extra 10.0s delay
+17:54:40 [worker 3] round 1: sent update (loss=0.5058, 13.63s)
+17:54:43 [worker 3] round 2: sent update (loss=0.1345, 3.32s)
+17:54:55 [worker 3] straggling: extra 10.0s delay
+17:55:05 [worker 3] round 3: sent update (loss=0.0932, 12.73s)
+17:55:08 [worker 3] round 4: sent update (loss=0.0803, 2.83s)
+17:55:21 [worker 3] round 5: sent update (loss=0.0664, 2.72s)
+17:55:34 [worker 3] straggling: extra 10.0s delay
+17:55:44 [worker 3] round 6: sent update (loss=0.0587, 12.80s)
+17:55:47 [worker 3] straggling: extra 10.0s delay
+17:55:57 [worker 3] round 7: sent update (loss=0.0558, 12.71s)
+17:56:00 [worker 3] round 8: sent update (loss=0.0544, 2.73s)
+17:56:05 [worker 3] straggling: extra 10.0s delay
+17:56:15 [worker 3] round 9: sent update (loss=0.0492, 12.73s)
+17:56:18 [worker 3] straggling: extra 10.0s delay
+17:56:28 [worker 3] round 10: sent update (loss=0.0470, 12.71s)
+17:56:31 [worker 3] round 11: sent update (loss=0.0479, 2.77s)
+17:56:36 [worker 3] straggling: extra 10.0s delay
+17:56:46 [worker 3] round 12: sent update (loss=0.0420, 12.71s)
+17:56:49 [worker 3] round 13: sent update (loss=0.0446, 2.71s)
+17:57:02 [worker 3] straggling: extra 10.0s delay
+17:57:12 [worker 3] round 14: sent update (loss=0.0367, 12.74s)
+17:57:15 [worker 3] round 15: sent update (loss=0.0405, 2.74s)
+17:57:25 [worker 3] coordinator says shutdown: done

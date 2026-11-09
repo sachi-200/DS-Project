@@ -1,0 +1,17 @@
+{
+  "name": "fl_straggler_timeout",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "faults": {
+    "4": [
+      "--slow=10"
+    ]
+  },
+  "coordinator_args": [
+    "--rounds",
+    "20",
+    "--round-timeout",
+    "12"
+  ],
+  "restart_coordinator": false
+}

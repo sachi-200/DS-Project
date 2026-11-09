@@ -1,0 +1,17 @@
+{
+  "name": "fl_worker_hang_nohb",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "faults": {
+    "2": [
+      "--hang-at-round=8"
+    ]
+  },
+  "coordinator_args": [
+    "--rounds",
+    "15",
+    "--heartbeat-timeout",
+    "0"
+  ],
+  "restart_coordinator": false
+}

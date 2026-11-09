@@ -1,0 +1,26 @@
+{
+  "name": "fl_minpart_2",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "faults": {
+    "3": [
+      "--slow=10",
+      "--slow-prob=0.5"
+    ],
+    "4": [
+      "--slow=10",
+      "--slow-prob=0.5"
+    ]
+  },
+  "coordinator_args": [
+    "--rounds",
+    "15",
+    "--round-timeout",
+    "12",
+    "--min-participation",
+    "2",
+    "--max-attempts",
+    "10"
+  ],
+  "restart_coordinator": false
+}
