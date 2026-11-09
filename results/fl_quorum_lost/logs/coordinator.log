@@ -1,0 +1,26 @@
+17:53:46 [coordinator] listening on 127.0.0.1:33391
+17:53:46 [coordinator] waiting up to 60s for 5 workers
+17:53:46 [coordinator] worker 0 registered from 127.0.0.1:53422 (12000 samples)
+17:53:46 [coordinator] worker 1 registered from 127.0.0.1:53438 (12000 samples)
+17:53:46 [coordinator] worker 3 registered from 127.0.0.1:53436 (12000 samples)
+17:53:46 [coordinator] worker 2 registered from 127.0.0.1:53452 (12000 samples)
+17:53:46 [coordinator] worker 4 registered from 127.0.0.1:53464 (12000 samples)
+17:53:46 [coordinator] 5 workers registered
+17:53:47 [coordinator] round 1 (version 0): invited workers [0, 1, 2, 3, 4]
+17:53:52 [coordinator] round 1 committed -> version 1: 5/5 updates, acc=0.9641 loss=0.1182, 4.27s (all_replied)
+17:53:52 [coordinator] round 2 (version 1): invited workers [0, 1, 2, 3, 4]
+17:53:57 [coordinator] round 2 committed -> version 2: 5/5 updates, acc=0.9776 loss=0.0730, 3.83s (all_replied)
+17:53:57 [coordinator] round 3 (version 2): invited workers [0, 1, 2, 3, 4]
+17:54:02 [coordinator] round 3 committed -> version 3: 5/5 updates, acc=0.9818 loss=0.0585, 3.69s (all_replied)
+17:54:02 [coordinator] round 4 (version 3): invited workers [0, 1, 2, 3, 4]
+17:54:07 [coordinator] round 4 committed -> version 4: 5/5 updates, acc=0.9851 loss=0.0473, 3.88s (all_replied)
+17:54:07 [coordinator] round 5 (version 4): invited workers [0, 1, 2, 3, 4]
+17:54:07 [coordinator] worker 3 marked dead (connection closed)
+17:54:07 [coordinator] worker 2 marked dead (connection closed)
+17:54:07 [coordinator] worker 1 marked dead (connection closed)
+17:54:09 [coordinator] round 5 aborted: only 2 valid updates (< 3), 2.34s (all_replied)
+17:54:11 [coordinator] round 6 (version 4): invited workers [0, 4]
+17:54:13 [coordinator] round 6 aborted: only 2 valid updates (< 3), 2.34s (all_replied)
+17:54:15 [coordinator] round 7 (version 4): invited workers [0, 4]
+17:54:18 [coordinator] round 7 aborted: only 2 valid updates (< 3), 2.48s (all_replied)
+17:54:18 [coordinator] stopping: 3 consecutive rounds without minimum participation

@@ -1,0 +1,72 @@
+17:57:35 [coordinator] listening on 127.0.0.1:50139
+17:57:35 [coordinator] waiting up to 60s for 5 workers
+17:57:35 [coordinator] worker 2 registered from 127.0.0.1:56336 (12000 samples)
+17:57:35 [coordinator] worker 3 registered from 127.0.0.1:56346 (12000 samples)
+17:57:35 [coordinator] worker 1 registered from 127.0.0.1:56348 (12000 samples)
+17:57:35 [coordinator] worker 4 registered from 127.0.0.1:56362 (12000 samples)
+17:57:35 [coordinator] worker 0 registered from 127.0.0.1:56378 (12000 samples)
+17:57:36 [coordinator] 5 workers registered
+17:57:37 [coordinator] round 1 (version 0): invited workers [0, 1, 2, 3, 4]
+17:57:49 [coordinator] round 1 aborted: only 3 valid updates (< 4), 12.00s (deadline)
+17:57:49 [coordinator] rejected update from worker 4 for round 1: round_closed
+17:57:50 [coordinator] rejected update from worker 3 for round 1: round_closed
+17:57:51 [coordinator] round 2 (version 0): invited workers [0, 1, 2, 3, 4]
+17:58:04 [coordinator] round 2 committed -> version 1: 4/5 updates, acc=0.9622 loss=0.1196, 12.00s (deadline)
+17:58:04 [coordinator] rejected update from worker 4 for round 2: round_closed
+17:58:04 [coordinator] round 3 (version 1): invited workers [0, 1, 2, 3, 4]
+17:58:16 [coordinator] round 3 aborted: only 3 valid updates (< 4), 12.00s (deadline)
+17:58:16 [coordinator] rejected update from worker 4 for round 3: round_closed
+17:58:16 [coordinator] rejected update from worker 3 for round 3: round_closed
+17:58:18 [coordinator] round 4 (version 1): invited workers [0, 1, 2, 3, 4]
+17:58:31 [coordinator] round 4 committed -> version 2: 4/5 updates, acc=0.9749 loss=0.0758, 12.00s (deadline)
+17:58:31 [coordinator] rejected update from worker 4 for round 4: round_closed
+17:58:31 [coordinator] round 5 (version 2): invited workers [0, 1, 2, 3, 4]
+17:58:44 [coordinator] round 5 committed -> version 3: 4/5 updates, acc=0.9810 loss=0.0598, 12.00s (deadline)
+17:58:44 [coordinator] round 6 (version 3): invited workers [0, 1, 2, 3, 4]
+17:58:44 [coordinator] rejected update from worker 4 for round 5: stale_round
+17:58:56 [coordinator] round 6 aborted: only 3 valid updates (< 4), 12.00s (deadline)
+17:58:56 [coordinator] rejected update from worker 3 for round 6: round_closed
+17:58:58 [coordinator] round 7 (version 3): invited workers [0, 1, 2, 3, 4]
+17:58:58 [coordinator] rejected update from worker 4 for round 6: stale_round
+17:59:11 [coordinator] round 7 committed -> version 4: 4/5 updates, acc=0.9823 loss=0.0515, 12.00s (deadline)
+17:59:11 [coordinator] round 8 (version 4): invited workers [0, 1, 2, 3, 4]
+17:59:11 [coordinator] rejected update from worker 3 for round 7: stale_round
+17:59:16 [coordinator] round 8 committed -> version 5: 5/5 updates, acc=0.9857 loss=0.0450, 3.97s (all_replied)
+17:59:16 [coordinator] round 9 (version 5): invited workers [0, 1, 2, 3, 4]
+17:59:29 [coordinator] round 9 committed -> version 6: 4/5 updates, acc=0.9855 loss=0.0423, 12.00s (deadline)
+17:59:29 [coordinator] rejected update from worker 3 for round 9: round_closed
+17:59:29 [coordinator] round 10 (version 6): invited workers [0, 1, 2, 3, 4]
+17:59:41 [coordinator] round 10 aborted: only 3 valid updates (< 4), 12.00s (deadline)
+17:59:41 [coordinator] rejected update from worker 4 for round 10: round_closed
+17:59:41 [coordinator] rejected update from worker 3 for round 10: round_closed
+17:59:43 [coordinator] round 11 (version 6): invited workers [0, 1, 2, 3, 4]
+17:59:47 [coordinator] round 11 committed -> version 7: 5/5 updates, acc=0.9893 loss=0.0363, 3.60s (all_replied)
+17:59:47 [coordinator] round 12 (version 7): invited workers [0, 1, 2, 3, 4]
+17:59:59 [coordinator] round 12 aborted: only 3 valid updates (< 4), 12.00s (deadline)
+18:00:00 [coordinator] rejected update from worker 4 for round 12: round_closed
+18:00:01 [coordinator] rejected update from worker 3 for round 12: round_closed
+18:00:01 [coordinator] round 13 (version 7): invited workers [0, 1, 2, 3, 4]
+18:00:14 [coordinator] round 13 committed -> version 8: 4/5 updates, acc=0.9884 loss=0.0357, 12.00s (deadline)
+18:00:14 [coordinator] rejected update from worker 4 for round 13: round_closed
+18:00:14 [coordinator] round 14 (version 8): invited workers [0, 1, 2, 3, 4]
+18:00:26 [coordinator] round 14 aborted: only 3 valid updates (< 4), 12.00s (deadline)
+18:00:27 [coordinator] rejected update from worker 3 for round 14: round_closed
+18:00:28 [coordinator] rejected update from worker 4 for round 14: round_closed
+18:00:28 [coordinator] round 15 (version 8): invited workers [0, 1, 2, 3, 4]
+18:00:41 [coordinator] round 15 committed -> version 9: 4/5 updates, acc=0.9882 loss=0.0344, 12.00s (deadline)
+18:00:42 [coordinator] round 16 (version 9): invited workers [0, 1, 2, 3, 4]
+18:00:42 [coordinator] rejected update from worker 4 for round 15: stale_round
+18:00:54 [coordinator] round 16 committed -> version 10: 4/5 updates, acc=0.9898 loss=0.0333, 12.00s (deadline)
+18:00:54 [coordinator] rejected update from worker 3 for round 16: round_closed
+18:00:55 [coordinator] round 17 (version 10): invited workers [0, 1, 2, 3, 4]
+18:00:59 [coordinator] round 17 committed -> version 11: 5/5 updates, acc=0.9900 loss=0.0296, 3.86s (all_replied)
+18:00:59 [coordinator] round 18 (version 11): invited workers [0, 1, 2, 3, 4]
+18:01:04 [coordinator] round 18 committed -> version 12: 5/5 updates, acc=0.9902 loss=0.0307, 4.06s (all_replied)
+18:01:04 [coordinator] round 19 (version 12): invited workers [0, 1, 2, 3, 4]
+18:01:09 [coordinator] round 19 committed -> version 13: 5/5 updates, acc=0.9913 loss=0.0272, 3.95s (all_replied)
+18:01:09 [coordinator] round 20 (version 13): invited workers [0, 1, 2, 3, 4]
+18:01:22 [coordinator] round 20 committed -> version 14: 4/5 updates, acc=0.9915 loss=0.0273, 12.00s (deadline)
+18:01:22 [coordinator] rejected update from worker 4 for round 20: round_closed
+18:01:22 [coordinator] round 21 (version 14): invited workers [0, 1, 2, 3, 4]
+18:01:35 [coordinator] round 21 committed -> version 15: 4/5 updates, acc=0.9916 loss=0.0270, 12.00s (deadline)
+18:01:35 [coordinator] training finished: 15 committed versions in 21 rounds

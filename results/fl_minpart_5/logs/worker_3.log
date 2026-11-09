@@ -1,0 +1,77 @@
+18:01:46 [worker 3] loaded shard: 12000 samples, classes [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+18:01:46 [worker 3] registered with coordinator 127.0.0.1:54713
+18:01:56 [worker 3] straggling: extra 10.0s delay
+18:02:06 [worker 3] round 1: sent update (loss=0.5058, 13.89s)
+18:02:10 [worker 3] round 2: sent update (loss=0.5050, 3.95s)
+18:02:23 [worker 3] straggling: extra 10.0s delay
+18:02:33 [worker 3] round 3: sent update (loss=0.4909, 12.70s)
+18:02:37 [worker 3] round 4: sent update (loss=0.4907, 2.99s)
+18:02:51 [worker 3] round 5: sent update (loss=0.4935, 3.01s)
+18:03:06 [worker 3] straggling: extra 10.0s delay
+18:03:16 [worker 3] round 6: sent update (loss=0.5012, 13.90s)
+18:03:19 [worker 3] straggling: extra 10.0s delay
+18:03:29 [worker 3] round 7: sent update (loss=0.5144, 12.95s)
+18:03:33 [worker 3] round 8: sent update (loss=0.4921, 3.15s)
+18:03:39 [worker 3] straggling: extra 10.0s delay
+18:03:49 [worker 3] round 9: sent update (loss=0.1319, 13.97s)
+18:03:52 [worker 3] straggling: extra 10.0s delay
+18:04:02 [worker 3] round 10: sent update (loss=0.1330, 13.01s)
+18:04:06 [worker 3] round 11: sent update (loss=0.1329, 3.03s)
+18:04:11 [worker 3] straggling: extra 10.0s delay
+18:04:21 [worker 3] round 12: sent update (loss=0.0941, 12.88s)
+18:04:25 [worker 3] round 13: sent update (loss=0.0948, 3.10s)
+18:04:39 [worker 3] straggling: extra 10.0s delay
+18:04:49 [worker 3] round 14: sent update (loss=0.0932, 12.88s)
+18:04:53 [worker 3] round 15: sent update (loss=0.0951, 3.02s)
+18:05:07 [worker 3] straggling: extra 10.0s delay
+18:05:17 [worker 3] round 16: sent update (loss=0.0954, 13.10s)
+18:05:21 [worker 3] round 17: sent update (loss=0.0950, 3.02s)
+18:05:27 [worker 3] round 18: sent update (loss=0.0761, 4.06s)
+18:05:32 [worker 3] round 19: sent update (loss=0.0647, 3.54s)
+18:05:37 [worker 3] round 20: sent update (loss=0.0579, 4.11s)
+18:05:51 [worker 3] round 21: sent update (loss=0.0578, 3.49s)
+18:06:05 [worker 3] straggling: extra 10.0s delay
+18:06:15 [worker 3] round 22: sent update (loss=0.0575, 13.77s)
+18:06:18 [worker 3] round 23: sent update (loss=0.0557, 2.93s)
+18:06:23 [worker 3] round 24: sent update (loss=0.0521, 2.95s)
+18:06:28 [worker 3] straggling: extra 10.0s delay
+18:06:38 [worker 3] round 25: sent update (loss=0.0459, 13.15s)
+18:06:43 [worker 3] straggling: extra 10.0s delay
+18:06:53 [worker 3] round 26: sent update (loss=0.0477, 14.01s)
+18:06:56 [worker 3] round 27: sent update (loss=0.0452, 3.20s)
+18:07:01 [worker 3] straggling: extra 10.0s delay
+18:07:11 [worker 3] round 28: sent update (loss=0.0447, 13.07s)
+18:07:15 [worker 3] round 29: sent update (loss=0.0451, 2.98s)
+18:07:21 [worker 3] round 30: sent update (loss=0.0393, 3.95s)
+18:07:35 [worker 3] round 31: sent update (loss=0.0393, 3.23s)
+18:07:48 [worker 3] round 32: sent update (loss=0.0391, 2.92s)
+18:08:03 [worker 3] straggling: extra 10.0s delay
+18:08:13 [worker 3] round 33: sent update (loss=0.0400, 13.88s)
+18:08:17 [worker 3] round 34: sent update (loss=0.0410, 3.24s)
+18:08:21 [worker 3] straggling: extra 10.0s delay
+18:08:31 [worker 3] round 35: sent update (loss=0.0366, 13.15s)
+18:08:35 [worker 3] round 36: sent update (loss=0.0372, 3.13s)
+18:08:49 [worker 3] round 37: sent update (loss=0.0359, 2.92s)
+18:08:54 [worker 3] straggling: extra 10.0s delay
+18:09:04 [worker 3] round 38: sent update (loss=0.0333, 12.61s)
+18:09:08 [worker 3] straggling: extra 10.0s delay
+18:09:18 [worker 3] round 39: sent update (loss=0.0321, 12.72s)
+18:09:22 [worker 3] straggling: extra 10.0s delay
+18:09:32 [worker 3] round 40: sent update (loss=0.0342, 13.00s)
+18:09:36 [worker 3] round 41: sent update (loss=0.0352, 3.07s)
+18:09:42 [worker 3] straggling: extra 10.0s delay
+18:09:52 [worker 3] round 42: sent update (loss=0.0322, 13.07s)
+18:09:56 [worker 3] round 43: sent update (loss=0.0342, 3.81s)
+18:10:01 [worker 3] straggling: extra 10.0s delay
+18:10:11 [worker 3] round 44: sent update (loss=0.0294, 13.04s)
+18:10:15 [worker 3] round 45: sent update (loss=0.0309, 2.97s)
+18:10:29 [worker 3] straggling: extra 10.0s delay
+18:10:39 [worker 3] round 46: sent update (loss=0.0325, 12.92s)
+18:10:43 [worker 3] straggling: extra 10.0s delay
+18:10:53 [worker 3] round 47: sent update (loss=0.0287, 13.70s)
+18:10:58 [worker 3] round 48: sent update (loss=0.0297, 4.00s)
+18:11:11 [worker 3] round 49: sent update (loss=0.0318, 2.87s)
+18:11:25 [worker 3] round 50: sent update (loss=0.0296, 2.97s)
+18:11:30 [worker 3] round 51: sent update (loss=0.0287, 2.96s)
+18:11:44 [worker 3] round 52: sent update (loss=0.0289, 3.08s)
+18:11:46 [worker 3] coordinator says shutdown: done
