@@ -22,6 +22,8 @@ heartbeat-based failure detection and checkpoint/resume.
 | `experiments.sh` | The full experiment suite, then `plot_results.py` |
 | `plot_results.py` | Figures in `figures/` and `figures/summary.csv` |
 | `slurm/fl_job.sbatch` | Multi-node run on RCE with Slurm |
+| `build_dashboard.py` | Bakes `cluster_data/` into `dashboard/data.js` |
+| `dashboard/` | Offline dashboard: open `dashboard/index.html` in a browser |
 
 ## Quick start
 
@@ -111,3 +113,11 @@ The coordinator flag `--crash-after-version V` simulates a coordinator crash; wi
   guarantee.
 - Possible extensions, not implemented: a Raft-replicated coordinator to remove the
   single point of failure, and gossip averaging between workers (decentralized FL).
+
+## Dashboard
+
+`dashboard/index.html` is a static, dependency-free page (ten tabs: overview, centralized vs FL,
+data splits, communication, stragglers, failures, minimum participation, multi-node, run explorer,
+method). Open it by double-clicking; it needs no server. To refresh it after new runs, copy
+`results/` and `figures/summary.csv` from the cluster into `cluster_data/` and run
+`python3 build_dashboard.py`.

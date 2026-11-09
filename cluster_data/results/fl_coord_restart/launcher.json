@@ -1,0 +1,13 @@
+{
+  "name": "fl_coord_restart",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "faults": {},
+  "coordinator_args": [
+    "--rounds",
+    "20",
+    "--crash-after-version",
+    "8"
+  ],
+  "restart_coordinator": true
+}

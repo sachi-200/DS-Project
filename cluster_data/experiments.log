@@ -1,0 +1,104 @@
+iid_5              sizes=[12000, 12000, 12000, 12000, 12000]
+    worker 0: [1217, 1334, 1123, 1219, 1148, 1136, 1182, 1230, 1193, 1218]
+    worker 1: [1227, 1356, 1204, 1238, 1155, 1039, 1211, 1229, 1164, 1177]
+    worker 2: [1141, 1313, 1192, 1215, 1183, 1128, 1156, 1258, 1204, 1210]
+    worker 3: [1143, 1349, 1207, 1233, 1201, 1058, 1235, 1290, 1112, 1172]
+    worker 4: [1195, 1390, 1232, 1226, 1155, 1060, 1134, 1258, 1178, 1172]
+classes2_5         sizes=[12665, 12089, 11263, 12183, 11800]
+    worker 0: [5923, 6742, 0, 0, 0, 0, 0, 0, 0, 0]
+    worker 1: [0, 0, 5958, 6131, 0, 0, 0, 0, 0, 0]
+    worker 2: [0, 0, 0, 0, 5842, 5421, 0, 0, 0, 0]
+    worker 3: [0, 0, 0, 0, 0, 0, 5918, 6265, 0, 0]
+    worker 4: [0, 0, 0, 0, 0, 0, 0, 0, 5851, 5949]
+dirichlet0.3_5     sizes=[8678, 23910, 9021, 6624, 11767]
+    worker 0: [2528, 1758, 2419, 1007, 0, 286, 457, 98, 124, 1]
+    worker 1: [48, 4864, 1248, 4863, 66, 3753, 812, 5634, 824, 1798]
+    worker 2: [188, 4, 39, 58, 4530, 27, 2, 39, 3195, 939]
+    worker 3: [862, 108, 2184, 5, 1136, 1304, 266, 18, 741, 0]
+    worker 4: [2297, 8, 68, 198, 110, 51, 4381, 476, 967, 3211]
+mixed_5            sizes=[18350, 18350, 18350, 2492, 2458]
+    worker 0: [1627, 1774, 1495, 1642, 1925, 1853, 1990, 2075, 1938, 2031]
+    worker 1: [1610, 1835, 1619, 1650, 1954, 1753, 2037, 2066, 1879, 1947]
+    worker 2: [1543, 1784, 1612, 1613, 1963, 1815, 1891, 2124, 2034, 1971]
+    worker 3: [1143, 1349, 0, 0, 0, 0, 0, 0, 0, 0]
+    worker 4: [0, 0, 1232, 1226, 0, 0, 0, 0, 0, 0]
+epoch   1  train_loss=0.1820  test_loss=0.0516  acc=0.9840
+epoch   2  train_loss=0.0527  test_loss=0.0432  acc=0.9860
+epoch   3  train_loss=0.0371  test_loss=0.0447  acc=0.9862
+epoch   4  train_loss=0.0282  test_loss=0.0426  acc=0.9862
+epoch   5  train_loss=0.0230  test_loss=0.0333  acc=0.9903
+epoch   6  train_loss=0.0182  test_loss=0.0300  acc=0.9913
+epoch   7  train_loss=0.0152  test_loss=0.0330  acc=0.9903
+epoch   8  train_loss=0.0126  test_loss=0.0314  acc=0.9914
+epoch   9  train_loss=0.0102  test_loss=0.0296  acc=0.9911
+epoch  10  train_loss=0.0090  test_loss=0.0296  acc=0.9911
+epoch  11  train_loss=0.0058  test_loss=0.0303  acc=0.9927
+epoch  12  train_loss=0.0053  test_loss=0.0333  acc=0.9911
+epoch  13  train_loss=0.0046  test_loss=0.0329  acc=0.9910
+epoch  14  train_loss=0.0049  test_loss=0.0326  acc=0.9913
+epoch  15  train_loss=0.0026  test_loss=0.0362  acc=0.9901
+epoch  16  train_loss=0.0019  test_loss=0.0335  acc=0.9912
+epoch  17  train_loss=0.0014  test_loss=0.0373  acc=0.9919
+epoch  18  train_loss=0.0008  test_loss=0.0319  acc=0.9926
+epoch  19  train_loss=0.0009  test_loss=0.0380  acc=0.9916
+epoch  20  train_loss=0.0010  test_loss=0.0335  acc=0.9926
+epoch  21  train_loss=0.0007  test_loss=0.0343  acc=0.9926
+epoch  22  train_loss=0.0002  test_loss=0.0346  acc=0.9931
+epoch  23  train_loss=0.0002  test_loss=0.0350  acc=0.9931
+epoch  24  train_loss=0.0002  test_loss=0.0352  acc=0.9933
+epoch  25  train_loss=0.0001  test_loss=0.0355  acc=0.9931
+epoch  26  train_loss=0.0001  test_loss=0.0366  acc=0.9932
+epoch  27  train_loss=0.0001  test_loss=0.0363  acc=0.9930
+epoch  28  train_loss=0.0001  test_loss=0.0371  acc=0.9932
+epoch  29  train_loss=0.0001  test_loss=0.0369  acc=0.9932
+epoch  30  train_loss=0.0001  test_loss=0.0373  acc=0.9933
+[fl_iid] coordinator on port 33415, 5 workers, logs in results/fl_iid/logs
+[fl_iid] finished with exit code 0 in 157.5s
+[fl_dirichlet] coordinator on port 47409, 5 workers, logs in results/fl_dirichlet/logs
+[fl_dirichlet] finished with exit code 0 in 209.9s
+[fl_mixed] coordinator on port 45767, 5 workers, logs in results/fl_mixed/logs
+[fl_mixed] finished with exit code 0 in 164.6s
+[fl_classes2] coordinator on port 46555, 5 workers, logs in results/fl_classes2/logs
+[fl_classes2] finished with exit code 0 in 163.7s
+[fl_straggler_wait] coordinator on port 59839, 5 workers, logs in results/fl_straggler_wait/logs
+[fl_straggler_wait] finished with exit code 0 in 302.0s
+[fl_straggler_timeout] coordinator on port 38115, 5 workers, logs in results/fl_straggler_timeout/logs
+[fl_straggler_timeout] finished with exit code 0 in 277.7s
+[fl_worker_crash] coordinator on port 58127, 5 workers, logs in results/fl_worker_crash/logs
+[fl_worker_crash] finished with exit code 0 in 100.2s
+[fl_worker_hang] coordinator on port 36239, 5 workers, logs in results/fl_worker_hang/logs
+[fl_worker_hang] finished with exit code 0 in 103.0s
+[fl_worker_hang_nohb] coordinator on port 40457, 5 workers, logs in results/fl_worker_hang_nohb/logs
+[fl_worker_hang_nohb] finished with exit code 0 in 299.8s
+[fl_coord_restart] coordinator on port 56967, 5 workers, logs in results/fl_coord_restart/logs
+[fl_coord_restart] coordinator crashed; restarting in 3s with --resume
+[fl_coord_restart] finished with exit code 0 in 115.2s
+[fl_bad_messages] coordinator on port 35055, 5 workers, logs in results/fl_bad_messages/logs
+[fl_bad_messages] finished with exit code 0 in 103.4s
+[fl_quorum_lost] coordinator on port 33391, 5 workers, logs in results/fl_quorum_lost/logs
+[fl_quorum_lost] finished with exit code 2 in 38.4s
+[fl_minpart_2] coordinator on port 39799, 5 workers, logs in results/fl_minpart_2/logs
+[fl_minpart_2] finished with exit code 0 in 185.7s
+[fl_minpart_4] coordinator on port 50139, 5 workers, logs in results/fl_minpart_4/logs
+[fl_minpart_4] finished with exit code 0 in 246.7s
+[fl_minpart_5] coordinator on port 54713, 5 workers, logs in results/fl_minpart_5/logs
+[fl_minpart_5] finished with exit code 0 in 606.3s
+                 run  final_acc  best_acc  rounds_to_97%  time_to_97%_s  total_time_s  attempts  aborted  rejected_updates  mean_round_s  total_MB
+         centralized     0.9933    0.9933            1.0           11.3         332.0       NaN      NaN               NaN         11.07       NaN
+     fl_bad_messages     0.9900    0.9909            2.0           10.9          96.1      15.0      0.0               3.0          5.32      26.2
+         fl_classes2     0.9513    0.9513            NaN            NaN         153.3      30.0      0.0               0.0          4.06      56.2
+    fl_coord_restart     0.9921    0.9921            2.0           10.8         104.3      20.0      0.0               0.0          3.80      37.4
+        fl_dirichlet     0.9911    0.9921            3.0           21.0         198.6      30.0      0.0               0.0          5.58      56.2
+              fl_iid     0.9928    0.9928            2.0           10.7         146.0      30.0      0.0               0.0          3.83      56.2
+        fl_minpart_2     0.9906    0.9911            2.0           27.1         179.5      15.0      0.0              11.0         10.89      27.9
+        fl_minpart_4     0.9916    0.9916            2.0           55.1         239.8      21.0      6.0               4.0         10.07      36.9
+        fl_minpart_5     0.9920    0.9920            2.0          136.9         594.7      52.0     37.0              10.0          9.69      90.5
+            fl_mixed     0.9925    0.9925            2.0           11.5         158.0      30.0      0.0               0.0          4.23      56.2
+      fl_quorum_lost     0.9851    0.9851            2.0           11.2          20.8       7.0      3.0               0.0          3.26      10.3
+fl_straggler_timeout     0.9916    0.9916            2.0           27.1         261.1      20.0      0.0              19.0         12.00      37.3
+   fl_straggler_wait     0.9921    0.9921            2.0           30.7         291.0      20.0      0.0               0.0         13.49      37.5
+     fl_worker_crash     0.9917    0.9919            2.0           11.4          89.5      20.0      0.0               0.0          3.41      32.8
+      fl_worker_hang     0.9917    0.9919            2.0           10.9          86.1      20.0      0.0               0.0          3.25      32.8
+ fl_worker_hang_nohb     0.9910    0.9910            2.0           10.8         283.1      15.0      0.0               0.0         17.80      26.6
+
+figures written to figures/

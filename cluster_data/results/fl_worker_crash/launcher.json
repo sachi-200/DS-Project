@@ -1,0 +1,15 @@
+{
+  "name": "fl_worker_crash",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "faults": {
+    "2": [
+      "--crash-at-round=8"
+    ]
+  },
+  "coordinator_args": [
+    "--rounds",
+    "20"
+  ],
+  "restart_coordinator": false
+}
