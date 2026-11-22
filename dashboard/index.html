@@ -23,14 +23,17 @@
       <h1>Federated Learning Survey Map</h1>
       <p class="sub">Fault-tolerant round coordination · coordinator + workers · MNIST · FedAvg</p>
     </div>
-    <div class="meta" id="meta"></div>
+    <div class="meta"><div id="meta"></div><button id="theme" class="mini" title="switch between system, light and dark">theme: auto</button></div>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Dashboard sections"></nav>
   <main id="view"></main>
-  <footer>Team 16 · Tejasvini Ramaswamy &amp; Sachi Thonse Rao · data baked from the RCE cluster by build_dashboard.py</footer>
+  <footer>keys: 1-9, 0 jump to a sheet · [ ] step through sheets · space plays the replay<br>Team 16 · Tejasvini Ramaswamy &amp; Sachi Thonse Rao · data baked from the RCE cluster by build_dashboard.py</footer>
 </div>
 <div id="tip" role="tooltip"></div>
 <script src="data.js"></script>
+<script src="derive.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
+<script>FL.start();</script>
 </body>
 </html>

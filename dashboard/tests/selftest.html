@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard self-test</title>
+<meta name="description" content="Field notes from a federated-learning survey: MNIST, FedAvg, faults and quorum, run on RCE.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<svg class="contours" id="contours" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<div class="wrap">
+  <header class="mast">
+    <svg class="rose" viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle r="44" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>
+      <circle r="30" fill="none" stroke="currentColor" stroke-width=".6" opacity=".5"/>
+      <path d="M0-46 L6 0 L0 46 L-6 0Z" fill="var(--c1)"/>
+      <path d="M-46 0 L0-6 L46 0 L0 6Z" fill="currentColor" opacity=".8"/>
+      <circle r="3" fill="var(--paper)" stroke="currentColor"/>
+      <text x="0" y="-34" font-size="9" text-anchor="middle" fill="currentColor" font-family="serif" font-weight="700">N</text>
+    </svg>
+    <div>
+      <h1>Federated Learning Survey Map</h1>
+      <p class="sub">Fault-tolerant round coordination · coordinator + workers · MNIST · FedAvg</p>
+    </div>
+    <div class="meta"><div id="meta"></div><button id="theme" class="mini" title="switch between system, light and dark">theme: auto</button></div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Dashboard sections"></nav>
+  <main id="view"></main>
+  <footer>Team 16 · Tejasvini Ramaswamy &amp; Sachi Thonse Rao · data baked from the RCE cluster by build_dashboard.py</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+<script src="../data.js"></script>
+<script src="../derive.js"></script>
+<script src="../app.js"></script>
+<script src="../extras.js"></script>
+<script src="selftest.js"></script>
+</body>
+</html>

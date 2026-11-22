@@ -74,24 +74,60 @@
     return marks;
   };
 
-  // ---------- chart card with table toggle ----------
+  // ---------- export helpers ----------
+  function saveBlob(blob, name) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "chart";
+  function downloadCsv(t, name) {
+    const q = (c) => { c = c == null ? "" : String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+    saveBlob(new Blob([[t.headers, ...t.rows].map((r) => r.map(q).join(",")).join("\n")], { type: "text/csv" }), name + ".csv");
+  }
+  function inlineStyles(src, dst) {
+    const cs = getComputedStyle(src);
+    for (const p of ["fill", "stroke", "stroke-width", "stroke-dasharray", "font-family", "font-size", "font-weight", "opacity", "text-anchor"]) dst.style.setProperty(p, cs.getPropertyValue(p));
+    for (let i = 0; i < src.children.length; i++) if (dst.children[i]) inlineStyles(src.children[i], dst.children[i]);
+  }
+  function downloadPng(svg, name) {
+    const clone = svg.cloneNode(true); inlineStyles(svg, clone);
+    const vb = svg.viewBox.baseVal, k = 2;
+    clone.setAttribute("xmlns", NS); clone.setAttribute("width", vb.width * k); clone.setAttribute("height", vb.height * k);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = vb.width * k; c.height = vb.height * k;
+      const g = c.getContext("2d"); g.fillStyle = css("--card"); g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+      c.toBlob((blob) => blob && saveBlob(blob, name + ".png"));
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  }
+
+  // ---------- chart card with table toggle + export ----------
   function card(title, sub, build, opts = {}) {
     const body = h("div");
     const tbl = h("div", { class: "tbl-wrap", hidden: true });
+    let last = null;
     const btn = h("button", { class: "mini", "aria-pressed": "false", onclick() {
       const on = tbl.hidden; tbl.hidden = !on; body.hidden = on;
       btn.textContent = on ? "chart" : "table"; btn.setAttribute("aria-pressed", String(on));
     } }, "table");
-    const el = h("section", { class: "card" }, h("div", { class: "tools" }, opts.noTable ? null : btn),
-      h("h3", {}, title), sub ? h("p", { class: "sub" }, sub) : null, body, tbl);
+    const csvBtn = h("button", { class: "mini", title: "download the data as CSV", onclick() { if (last) downloadCsv(last, slug(title)); } }, "csv");
+    const pngBtn = h("button", { class: "mini", title: "download the chart as PNG", onclick() { const sv = body.querySelector("svg.chart"); if (sv) downloadPng(sv, slug(title)); } }, "png");
+    const tools = h("div", { class: "tools" });
+    const el = h("section", { class: "card" }, tools, h("h3", {}, title), sub ? h("p", { class: "sub" }, sub) : null, body, tbl);
     const draw = () => {
-      body.innerHTML = ""; tbl.innerHTML = "";
+      body.innerHTML = ""; tbl.innerHTML = ""; last = null;
       const t = build(body);
       if (t && t.custom) { body.append(t.custom); body.classList.add("tbl-wrap"); }
       else if (t && t.headers) {
+        last = t;
         tbl.append(h("table", {}, h("thead", {}, h("tr", {}, t.headers.map((x) => h("th", {}, x)))),
           h("tbody", {}, t.rows.map((r) => h("tr", {}, r.map((c) => h("td", {}, c == null ? "n/a" : String(c))))))));
       }
+      tools.innerHTML = "";
+      if (!opts.noTable && last) tools.append(csvBtn);
+      if (body.querySelector("svg.chart")) tools.append(pngBtn);
+      if (!opts.noTable) tools.append(btn);
     };
     el.redraw = draw; REDRAW.push(draw); draw();
     return el;
@@ -101,27 +137,44 @@
 
   function legend(items) {
     return h("div", { class: "legend" }, items.map((it) => {
-      const sp = h("span", {}, h("i", { class: (it.dash ? "dash " : "") + (it.box ? "box" : ""), style: `--sw:${it.color}` }), it.name);
-      return sp;
+      const attrs = it.onclick ? { class: "tog" + (it.hidden ? " off" : ""), role: "button", tabindex: "0", title: "click to show or hide",
+        onclick: it.onclick, onkeydown(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); it.onclick(); } } } : {};
+      return h("span", attrs, h("i", { class: (it.dash ? "dash " : "") + (it.box ? "box" : ""), style: `--sw:${it.color}` }), it.name);
     }));
   }
 
   // ---------- line chart ----------
-  // series: [{name,color,dash,step,pts:[{x,y,meta}]}]
+  // series: [{name,color,dash,step,run?,pts:[{x,y,meta,att?}]}]
+  // Legend entries toggle a series; dragging on the plot zooms the x-axis; clicking a point of a series
+  // that carries `run` and `att` opens that round attempt in the Round replay tab.
   function lineChart(host, o) {
+    const wrap = h("div"); host.append(wrap);
+    const st = { xd: null, hidden: new Set() };
+    let tdata = null;
+    const draw = () => { wrap.innerHTML = ""; const t = drawLine(wrap, o, st, draw); if (!tdata) tdata = t; };
+    draw();
+    return tdata;
+  }
+  function drawLine(host, o, st, redraw) {
     const W = 760, H = o.height || 300, m = { l: 54, r: o.labels === false ? 14 : 112, t: 16, b: 42 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
-    const all = o.series.flatMap((q) => q.pts);
-    if (!all.length) { host.append(h("p", { class: "note" }, "No data.")); return { headers: [], rows: [] }; }
-    let x0 = o.xDomain ? o.xDomain[0] : Math.min(...all.map((p) => p.x));
-    let x1 = o.xDomain ? o.xDomain[1] : Math.max(...all.map((p) => p.x));
-    let y0 = o.yDomain ? o.yDomain[0] : Math.min(...all.map((p) => p.y));
-    let y1 = o.yDomain ? o.yDomain[1] : Math.max(...all.map((p) => p.y));
+    const full = o.series.flatMap((q) => q.pts);
+    if (!full.length) { host.append(h("p", { class: "note" }, "No data.")); return { headers: [], rows: [] }; }
+    const vs = o.series.filter((q) => !st.hidden.has(q.name));
+    const x0 = st.xd ? st.xd[0] : o.xDomain ? o.xDomain[0] : Math.min(...full.map((p) => p.x));
+    const x1 = st.xd ? st.xd[1] : o.xDomain ? o.xDomain[1] : Math.max(...full.map((p) => p.x));
+    const inX = (vs.length ? vs : o.series).flatMap((q) => q.pts).filter((p) => p.x >= x0 && p.x <= x1);
+    const ys = (inX.length ? inX : full).map((p) => p.y);
+    let y0 = o.yDomain ? o.yDomain[0] : Math.min(...ys), y1 = o.yDomain ? o.yDomain[1] : Math.max(...ys);
     if (!o.yDomain) { const pad = (y1 - y0) * 0.08 || 0.1; y0 -= pad; y1 += pad; }
     if (o.zeroY) y0 = Math.min(0, y0);
     const X = (v) => m.l + ((v - x0) / (x1 - x0 || 1)) * pw;
     const Y = (v) => m.t + ph - ((v - y0) / (y1 - y0 || 1)) * ph;
-    if (o.legend !== false && o.series.length > 1) host.append(legend(o.series.map((q) => ({ name: q.name, color: q.color, dash: !!q.dash }))));
+    if (o.legend !== false && o.series.length > 1) {
+      host.append(legend(o.series.map((q) => ({ name: q.name, color: q.color, dash: !!q.dash, hidden: st.hidden.has(q.name),
+        onclick() { st.hidden.has(q.name) ? st.hidden.delete(q.name) : st.hidden.add(q.name); redraw(); } }))));
+    }
+    if (st.xd) host.append(h("button", { class: "mini reset", onclick() { st.xd = null; redraw(); } }, "reset zoom"));
     const svg = s("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || o.yLabel }, host);
     const gy = s("g", { class: "grid" }, svg), ga = s("g", { class: "axis" }, svg);
     for (const t of niceTicks(y0, y1)) {
@@ -134,52 +187,55 @@
     }
     s("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }, ga);
     s("text", { class: "axis-title", x: m.l + pw / 2, y: H - 6, "text-anchor": "middle" }, svg).textContent = o.xLabel || "";
-    const yt = s("text", { class: "axis-title", transform: `translate(13 ${m.t + ph / 2}) rotate(-90)`, "text-anchor": "middle" }, svg);
-    yt.textContent = o.yLabel || "";
-    // event marks (fault injection points)
-    for (const mk of o.marks || []) {
-      if (mk.x < x0 || mk.x > x1) continue;
-      const g = s("g", { class: "mark" }, svg);
-      s("line", { x1: X(mk.x), x2: X(mk.x), y1: m.t, y2: H - m.b, stroke: slot(1), "stroke-dasharray": "4 3", "stroke-width": 1.2 }, g);
-      const t = s("text", { x: X(mk.x) + 4, y: m.t + 10 + (mk.row || 0) * 12 }, g); t.textContent = mk.label;
-    }
+    s("text", { class: "axis-title", transform: `translate(13 ${m.t + ph / 2}) rotate(-90)`, "text-anchor": "middle" }, svg).textContent = o.yLabel || "";
     // lines (clipped to the plot area so zoomed axes don't draw outside it)
     const cid = "clip" + (++CLIP);
     const defs = s("defs", {}, svg);
     s("rect", { x: m.l - 6, y: m.t - 6, width: pw + 12, height: ph + 12 }, s("clipPath", { id: cid }, defs));
     const plot = s("g", { "clip-path": `url(#${cid})` }, svg);
-    for (const q of o.series) {
+    for (const mk of o.marks || []) {
+      if (mk.x < x0 || mk.x > x1) continue;
+      const g = s("g", { class: "mark" }, svg);
+      s("line", { x1: X(mk.x), x2: X(mk.x), y1: m.t, y2: H - m.b, stroke: slot(1), "stroke-dasharray": "4 3", "stroke-width": 1.2 }, g);
+      s("text", { x: X(mk.x) + 4, y: m.t + 10 + (mk.row || 0) * 12 }, g).textContent = mk.label;
+    }
+    for (const q of vs) {
       let d = "";
       q.pts.forEach((p, i) => {
         if (i === 0) d += `M${X(p.x)},${Y(p.y)}`;
         else d += q.step ? `H${X(p.x)}V${Y(p.y)}` : `L${X(p.x)},${Y(p.y)}`;
       });
       s("path", { d, fill: "none", stroke: q.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": q.dash ? "6 4" : "none" }, plot);
-      if (q.pts.length <= 45) for (const p of q.pts) {
+      if (q.pts.length <= 45 || st.xd) for (const p of q.pts) {
+        if (p.x < x0 || p.x > x1) continue;
         s("circle", { cx: X(p.x), cy: Y(p.y), r: 3, fill: q.color, stroke: css("--card"), "stroke-width": 2 }, plot);
       }
     }
     // direct labels (right edge) with collision nudging
-    if (o.labels !== false && o.series.length > 0) {
-      const lab = o.series.map((q) => ({ q, y: Y(q.pts[q.pts.length - 1].y) })).sort((a, b) => a.y - b.y);
+    if (o.labels !== false && vs.length > 0) {
+      const lab = vs.map((q) => ({ q, y: Y(q.pts[q.pts.length - 1].y) })).sort((a, b) => a.y - b.y);
       for (let i = 1; i < lab.length; i++) if (lab[i].y - lab[i - 1].y < 13) lab[i].y = lab[i - 1].y + 13;
       for (const l of lab) {
         const t = s("text", { class: "dlabel", x: W - m.r + 8, y: l.y + 4 }, svg);
         t.textContent = l.q.name.length > 17 ? l.q.name.slice(0, 16) + "…" : l.q.name;
       }
     }
-    // hover
+    // hover, drag-to-zoom, click-to-replay
     const cross = s("line", { y1: m.t, y2: H - m.b, stroke: css("--ink-3"), "stroke-width": 1, opacity: 0 }, svg);
-    const dots = o.series.map((q) => s("circle", { r: 5, fill: q.color, stroke: css("--card"), "stroke-width": 2, opacity: 0 }, svg));
+    const dots = vs.map((q) => s("circle", { r: 5, fill: q.color, stroke: css("--card"), "stroke-width": 2, opacity: 0 }, svg));
+    const selBox = s("rect", { y: m.t, height: ph, fill: css("--c0"), opacity: 0.16, display: "none" }, svg);
     const rect = s("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "cursor:crosshair" }, svg);
-    rect.addEventListener("mousemove", (ev) => {
-      const r = svg.getBoundingClientRect();
-      const xv = x0 + (((ev.clientX - r.left) / r.width) * W - m.l) / pw * (x1 - x0);
+    const toX = (ev) => { const r = svg.getBoundingClientRect(); return x0 + ((((ev.clientX - r.left) / r.width) * W) - m.l) / pw * (x1 - x0); };
+    const canReplay = vs.some((q) => q.run);
+    let drag = null;
+    const hover = (ev) => {
+      const xv = toX(ev);
       let near = null, bd = Infinity;
-      o.series.forEach((q) => q.pts.forEach((p) => { const d = Math.abs(p.x - xv); if (d < bd) { bd = d; near = p.x; } }));
+      vs.forEach((q) => q.pts.forEach((p) => { const d = Math.abs(p.x - xv); if (d < bd) { bd = d; near = p.x; } }));
+      if (near == null) return;
       cross.setAttribute("x1", X(near)); cross.setAttribute("x2", X(near)); cross.setAttribute("opacity", 1);
       const rowsHtml = [];
-      o.series.forEach((q, i) => {
+      vs.forEach((q, i) => {
         let best = null, b2 = Infinity;
         for (const p of q.pts) { const d = Math.abs(p.x - near); if (d < b2) { b2 = d; best = p; } }
         if (best && b2 <= Math.max(1e-9, (x1 - x0) * 0.04)) {
@@ -187,11 +243,29 @@
           rowsHtml.push(`<div><span class="sw" style="background:${q.color}"></span>${esc(q.name)}: <b>${(o.tipFmt || o.yFmt || ((v) => +v.toPrecision(5)))(best.y)}</b>${best.meta ? " · " + esc(best.meta) : ""}</div>`);
         } else dots[i].setAttribute("opacity", 0);
       });
-      showTip(ev, `<div class="hd">${esc(o.xLabel || "x")}: ${(o.xFmt || ((v) => v))(near)}</div>${rowsHtml.join("")}`);
+      showTip(ev, `<div class="hd">${esc(o.xLabel || "x")}: ${(o.xFmt || ((v) => v))(near)}</div>${rowsHtml.join("")}<div class="hint">drag to zoom${canReplay ? " · click to replay this round" : ""}</div>`);
+    };
+    rect.addEventListener("mousedown", (ev) => { drag = { x: toX(ev), px: ev.clientX }; });
+    rect.addEventListener("mousemove", (ev) => {
+      if (drag && Math.abs(ev.clientX - drag.px) > 4) {
+        const a = Math.min(drag.x, toX(ev)), b = Math.max(drag.x, toX(ev));
+        selBox.setAttribute("display", "inline"); selBox.setAttribute("x", X(a)); selBox.setAttribute("width", Math.max(1, X(b) - X(a)));
+        hideTip(); return;
+      }
+      hover(ev);
     });
-    rect.addEventListener("mouseleave", () => { cross.setAttribute("opacity", 0); dots.forEach((d) => d.setAttribute("opacity", 0)); hideTip(); });
-    // table data: union of x values
-    const xs = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b);
+    rect.addEventListener("mouseup", (ev) => {
+      if (!drag) return;
+      const moved = Math.abs(ev.clientX - drag.px), a = Math.min(drag.x, toX(ev)), b = Math.max(drag.x, toX(ev));
+      drag = null; selBox.setAttribute("display", "none");
+      if (moved > 8 && b - a > 0) { st.xd = [a, b]; hideTip(); redraw(); return; }
+      // a click: open the nearest point's round attempt in the replay
+      const xv = toX(ev); let best = null, bd = Infinity;
+      for (const q of vs) if (q.run) for (const p of q.pts) if (p.att != null) { const d = Math.abs(p.x - xv); if (d < bd) { bd = d; best = { q, p }; } }
+      if (best) go("replay", { rpRun: best.q.run, rpAtt: best.p.att });
+    });
+    rect.addEventListener("mouseleave", () => { drag = null; selBox.setAttribute("display", "none"); cross.setAttribute("opacity", 0); dots.forEach((d) => d.setAttribute("opacity", 0)); hideTip(); });
+    const xs = [...new Set(full.map((p) => p.x))].sort((a, b) => a - b);
     const f = o.tipFmt || o.yFmt || ((v) => +v.toPrecision(5));
     return { headers: [o.xLabel || "x", ...o.series.map((q) => q.name)],
       rows: xs.map((x) => [(o.xFmt || ((v) => v))(x), ...o.series.map((q) => { const p = q.pts.find((z) => z.x === x); return p ? f(p.y) : null; })]) };
@@ -277,11 +351,14 @@
   }
 
   // ---------- common series builders ----------
-  const accSeries = (name, color, run, xKey, dash) => ({ name, color, dash, pts: curve(run).filter((r) => r.test_acc != null).map((r) => ({ x: xKey === "time" ? r.elapsed_s : r.version, y: r.test_acc, meta: `round time ${fmtS(r.round_time_s)}` })) });
+  const runName = (run) => Object.keys(D.runs).find((k) => D.runs[k] === run);
+  const accSeries = (name, color, run, xKey, dash) => ({ name, color, dash, run: runName(run), pts: curve(run).filter((r) => r.test_acc != null).map((r) => ({ x: xKey === "time" ? r.elapsed_s : r.version, y: r.test_acc, att: r.status === "init" ? null : r.round_id, meta: `round time ${fmtS(r.round_time_s)}` })) });
   const cenAcc = (xKey) => ({ name: "centralized", color: css("--ink"), dash: true, pts: cenRows().filter((r) => r.test_acc != null).map((r) => ({ x: xKey === "time" ? r.elapsed_s : r.epoch, y: r.test_acc, meta: "epoch " + r.epoch })) });
   const seg = (opts, cur, set) => h("div", { class: "seg", role: "group" }, opts.map(([k, lab]) => h("button", { "aria-pressed": String(k === cur), onclick() { set(k); } }, lab)));
   const pctAxis = { yFmt: (v) => (v * 100).toFixed(1) + "%", tipFmt: fmtPct };
-  const sec = (n, t, lede) => [h("h2", {}, h("span", { class: "sheet" }, "Sheet " + n), t), h("p", { class: "lede" }, lede)];
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
+  const sheetNo = (key) => ROMAN[TABS.findIndex((x) => x[0] === key)] || "";
+  const sec = (key, t, lede) => [h("h2", {}, h("span", { class: "sheet" }, "Sheet " + sheetNo(key)), t), h("p", { class: "lede" }, lede)];
   function table(headers, rows, sortable) {
     const t = h("table", {}, h("thead", {}, h("tr", {}, headers.map((x, i) => h("th", sortable ? { "data-sort": i } : {}, x)))), h("tbody", {}, rows.map((r) => h("tr", {}, r.map((c) => (c && c.nodeType ? c : h("td", {}, c == null ? "n/a" : String(c))))))));
     if (sortable) t.querySelectorAll("th").forEach((th, i) => th.addEventListener("click", () => {
@@ -314,13 +391,22 @@
     const flAcc = committed(fl).slice(-1)[0].test_acc;
     const tFl = timeTo(curve(fl), STATE.target), tCe = timeTo(cenRows(), STATE.target);
     const raw = D.centralized.summary.raw_data_bytes;
-    const v = h("div", {}, sec("I", "Overview", `${RUNS_NAMES.length + 1} runs of one coordinator and four to five workers training a small CNN on MNIST. Everything below was recorded on the RCE cluster; hover any mark for the exact numbers, or flip a card to its table.`));
+    const v = h("div", {}, sec("overview", "Overview", `${RUNS_NAMES.length + 1} runs of one coordinator and four to five workers training a small CNN on MNIST. Everything below was recorded on the RCE cluster; hover any mark for the exact numbers, or flip a card to its table.`));
     v.append(h("div", { class: "controls" }, h("label", {}, "target accuracy ", h("input", { type: "range", min: 0.9, max: 0.995, step: 0.005, value: STATE.target, oninput(e) { STATE.target = +e.target.value; render(); } }), h("b", {}, (STATE.target * 100).toFixed(1) + "%"))));
     v.append(h("div", { class: "grid g4" },
       tile("Centralized accuracy", fmtPct(last.test_acc), `${cen.length - 1} epochs, ${fmtS(last.elapsed_s)} on one core`, slot(4)),
       tile("Federated (IID) accuracy", fmtPct(flAcc), `${committed(fl).length} rounds, ${fmtS(fl.rows.slice(-1)[0].elapsed_s)} wall clock`, slot(0)),
       tile(`Time to ${(STATE.target * 100).toFixed(1)}%`, tFl ? fmtS(tFl.elapsed_s) : "never", `centralized: ${tCe ? fmtS(tCe.elapsed_s) : "never"}`, slot(2)),
       tile("FL traffic vs raw data", fmtMB(totalBytes(fl)), `centralizing the data would ship ${fmtMB(raw)}`, slot(1))));
+    v.append(h("div", { style: "height:16px" }));
+    v.append(card(`Ranked by time to ${(STATE.target * 100).toFixed(1)}%`, "drag the slider above and the ranking updates · ink = centralized, blue = single-node FL, teal = multi-node", (b) => {
+      const items = [{ label: "centralized", value: (tCe || {}).elapsed_s, color: css("--ink") },
+        ...RUNS_NAMES.map((n) => ({ label: nm(n), value: (timeTo(curve(RUN(n)), STATE.target) || {}).elapsed_s, color: n.startsWith("mn_") ? slot(3) : slot(0) }))];
+      const hit = items.filter((i) => i.value != null).sort((x, y) => x.value - y.value), miss = items.filter((i) => i.value == null);
+      const t = hbars(b, hit, fmtS, { col: "seconds" });
+      if (miss.length) b.append(h("p", { class: "note" }, h("b", {}, "Never reach it: "), miss.map((m) => m.label).join(", ")));
+      return t;
+    }));
     v.append(h("div", { style: "height:16px" }));
     v.append(card("Every run at a glance", "click a column header to sort · the target slider above sets the time-to-target column", () => {
       const rows = RUNS_NAMES.map((n) => {
@@ -335,7 +421,7 @@
   function tile(k, val, d, accent) { return h("div", { class: "tile", style: `--accent:${accent}` }, h("div", { class: "k" }, k), h("div", { class: "v" }, val), h("div", { class: "d" }, d)); }
 
   function central() {
-    const v = h("div", {}, sec("II", "Centralized vs federated", "Same CNN, same hyperparameters, same test set. One centralized epoch and one FL round each visit every training sample once, so the round axis compares equal computation; the time axis shows what parallel workers buy."));
+    const v = h("div", {}, sec("central", "Centralized vs federated", "Same CNN, same hyperparameters, same test set. One centralized epoch and one FL round each visit every training sample once, so the round axis compares equal computation; the time axis shows what parallel workers buy."));
     v.append(h("div", { class: "controls" }, "x-axis", seg([["round", "round / epoch"], ["time", "wall-clock time"]], STATE.cmpAxis, (k) => { STATE.cmpAxis = k; render(); })));
     const ax = STATE.cmpAxis, set = ["fl_iid", "fl_dirichlet", "fl_mixed", "fl_classes2"];
     const mk = () => [cenAcc(ax), ...set.map((n, i) => accSeries(nm(n), slot(i), RUN(n), ax))];
@@ -360,7 +446,7 @@
   }
 
   function dataTab() {
-    const v = h("div", {}, sec("III", "Data distribution", "Class counts per worker, straight from the partition files. IID workers all see every digit; the Dirichlet and 2-class splits give some workers a handful of digits."));
+    const v = h("div", {}, sec("data", "Data distribution", "Class counts per worker, straight from the partition files. IID workers all see every digit; the Dirichlet and 2-class splits give some workers a handful of digits."));
     const names = ["iid", "dirichlet0.3", "mixed", "classes2"], nice = { iid: "IID", "dirichlet0.3": "Dirichlet α=0.3", mixed: "mixed", classes2: "2 classes per worker" };
     v.append(h("div", { class: "controls" }, "split", seg(names.map((k) => [k, nice[k]]), STATE.part, (k) => { STATE.part = k; render(); }), "workers", seg([[4, "4"], [5, "5"]], STATE.pn, (k) => { STATE.pn = k; render(); })));
     const P = D.partitions[`${STATE.part}_${STATE.pn}`];
@@ -387,7 +473,7 @@
   }
 
   function comm() {
-    const v = h("div", {}, sec("IV", "Communication cost", "Bytes are counted at the coordinator's sockets, framing included. Each committed round moves the 187 KB model to every worker and back."));
+    const v = h("div", {}, sec("comm", "Communication cost", "Bytes are counted at the coordinator's sockets, framing included. Each committed round moves the 187 KB model to every worker and back."));
     const raw = D.centralized.summary.raw_data_bytes, mb = D.centralized.summary.model_bytes;
     v.append(h("div", { class: "grid g3" },
       tile("Model size", (mb / 1e3).toFixed(0) + " KB", "float32 weight vector, ~47k parameters", slot(0)),
@@ -412,11 +498,11 @@
   }
 
   function strag() {
-    const v = h("div", {}, sec("V", "Stragglers", "Worker 4 sleeps 10 s every round. With a 60 s deadline the coordinator waits for it every time. With a 12 s deadline the round closes without it and its late update is rejected as stale."));
+    const v = h("div", {}, sec("strag", "Stragglers", "Worker 4 sleeps 10 s every round. With a 60 s deadline the coordinator waits for it every time. With a 12 s deadline the round closes without it and its late update is rejected as stale."));
     const a = RUN("fl_straggler_wait"), b = RUN("fl_straggler_timeout"), base = RUN("fl_iid");
     const S = (key) => [[a, "wait · 60 s deadline", 0], [b, "timeout · 12 s deadline", 1], [base, "no straggler", 3]];
     v.append(h("div", { class: "grid g2" },
-      card("Round duration", "seconds per committed round", (c) => lineChart(c, { series: S().map(([r, n, i]) => ({ name: n, color: slot(i), pts: committed(r).map((q) => ({ x: q.version, y: q.round_time_s })) })), xLabel: "round", yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" })),
+      card("Round duration", "seconds per committed round", (c) => lineChart(c, { series: S().map(([r, n, i]) => ({ name: n, color: slot(i), run: runName(r), pts: committed(r).map((q) => ({ x: q.version, y: q.round_time_s, att: q.round_id })) })), xLabel: "round", yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" })),
       card("Accuracy against time", "same accuracy, very different clocks", (c) => lineChart(c, { series: S().map(([r, n, i]) => accSeries(n, slot(i), r, "time")), xLabel: "elapsed (s)", yLabel: "test accuracy", yDomain: [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis }))));
     v.append(h("div", { style: "height:16px" }));
     v.append(h("div", { class: "grid g3" },
@@ -437,13 +523,13 @@
     fl_quorum_lost: "Three of five workers crash at round 5 with min participation 3. Rounds abort, retry, and after three consecutive aborts the coordinator gives up cleanly.",
   };
   function fail() {
-    const v = h("div", {}, sec("VI", "Failures", "One scenario at a time. The bars show how many workers answered each attempt, the line charts show what that did to accuracy and to the clock."));
+    const v = h("div", {}, sec("fail", "Failures", "One scenario at a time. The bars show how many workers answered each attempt, the line charts show what that did to accuracy and to the clock."));
     v.append(h("div", { class: "controls" }, h("label", {}, "scenario ", h("select", { onchange(e) { STATE.fail = e.target.value; render(); } }, FAILS.map((n) => h("option", { value: n, selected: n === STATE.fail }, nm(n)))))));
     const run = RUN(STATE.fail), base = RUN("fl_iid");
     v.append(h("p", { class: "lede" }, FAIL_NOTE[STATE.fail]));
     v.append(h("div", { class: "grid g2" },
       card("Participation per attempt", "hatched bars are aborted attempts", (b) => attemptBars(b, run)),
-      card("Round duration", "all attempts, aborted ones included · dashed line = injected fault round", (b) => lineChart(b, { series: [{ name: nm(STATE.fail), color: slot(1), pts: run.rows.filter((r) => r.status !== "init").map((r) => ({ x: r.round_id, y: r.round_time_s, meta: r.status })) }, { name: "no fault", color: slot(0), pts: base.rows.filter((r) => r.status !== "init").slice(0, run.rows.length).map((r) => ({ x: r.round_id, y: r.round_time_s })) }], xLabel: "attempt", yLabel: "seconds", zeroY: true, marks: worldFaults(run), yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" }))));
+      card("Round duration", "all attempts, aborted ones included · dashed line = injected fault round", (b) => lineChart(b, { series: [{ name: nm(STATE.fail), color: slot(1), run: STATE.fail, pts: run.rows.filter((r) => r.status !== "init").map((r) => ({ x: r.round_id, y: r.round_time_s, att: r.round_id, meta: r.status })) }, { name: "no fault", color: slot(0), run: "fl_iid", pts: base.rows.filter((r) => r.status !== "init").slice(0, run.rows.length).map((r) => ({ x: r.round_id, y: r.round_time_s, att: r.round_id })) }], xLabel: "attempt", yLabel: "seconds", zeroY: true, marks: worldFaults(run), yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" }))));
     v.append(h("div", { style: "height:16px" }));
     v.append(h("div", { class: "grid g2" },
       card("Accuracy against time", "how the run compares with the fault-free baseline", (b) => lineChart(b, { series: [accSeries(nm(STATE.fail), slot(1), run, "time"), accSeries("no fault", slot(0), base, "time")], xLabel: "elapsed (s)", yLabel: "test accuracy", yDomain: [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis })),
@@ -461,6 +547,8 @@
         return { headers: ["t", "event", "worker", "reason"], rows: ev.map((e) => [e.t.toFixed(1), e.event, e.worker, e.reason]) };
       })));
     v.append(h("div", { style: "height:16px" }));
+    if (FLAPI.gridCard) v.append(FLAPI.gridCard(STATE.fail, "Who answered each attempt", "rows are workers, columns are round attempts; click a column to replay it"));
+    v.append(h("div", { style: "height:16px" }));
     v.append(card("Fault tolerance scoreboard", "every failure scenario against the fault-free baseline", (b) => {
       const rows = FAILS.map((n) => { const r = RUN(n), c = committed(r); return [nm(n), c.length, aborted(r), rejectedN(r), fmtPct(c[c.length - 1].test_acc), fmtS(r.rows.slice(-1)[0].elapsed_s), fmtS(c.reduce((a, q) => a + q.round_time_s, 0) / c.length)]; });
       return { custom: table(["scenario", "commits", "aborts", "rejects", "final acc", "total time", "mean round"], rows, true) };
@@ -469,12 +557,12 @@
   }
 
   function minp() {
-    const v = h("div", {}, sec("VII", "Minimum participation", "Workers 3 and 4 straggle on half the rounds with a 12 s deadline. The threshold m decides how many on-time updates a round needs: low m commits fast on partial data, high m keeps retrying until enough workers make it."));
+    const v = h("div", {}, sec("minp", "Minimum participation", "Workers 3 and 4 straggle on half the rounds with a 12 s deadline. The threshold m decides how many on-time updates a round needs: low m commits fast on partial data, high m keeps retrying until enough workers make it."));
     const ms = [2, 4, 5], runs = ms.map((m) => RUN("fl_minpart_" + m)), cols = [3, 1, 0];
     const S = (f) => ms.map((m, i) => f(runs[i], "m = " + m, slot(cols[i])));
     v.append(h("div", { class: "grid g2" },
       card("Accuracy against time", "every threshold reaches the same accuracy; the clock differs", (b) => lineChart(b, { series: S((r, n, c) => accSeries(n, c, r, "time")), xLabel: "elapsed (s)", yLabel: "test accuracy", yDomain: [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis })),
-      card("Round duration over time", "seconds per attempt, aborted attempts included", (b) => lineChart(b, { series: S((r, n, c) => ({ name: n, color: c, pts: r.rows.filter((q) => q.status !== "init").map((q) => ({ x: q.elapsed_s, y: q.round_time_s, meta: q.status })) })), xLabel: "elapsed (s)", xFmt: (x) => x.toFixed(0), yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" }))));
+      card("Round duration over time", "seconds per attempt, aborted attempts included", (b) => lineChart(b, { series: S((r, n, c) => ({ name: n, color: c, run: runName(r), pts: r.rows.filter((q) => q.status !== "init").map((q) => ({ x: q.elapsed_s, y: q.round_time_s, att: q.round_id, meta: q.status })) })), xLabel: "elapsed (s)", xFmt: (x) => x.toFixed(0), yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" }))));
     v.append(h("div", { style: "height:16px" }));
     v.append(h("div", { class: "grid g3" }, ...ms.map((m, i) => {
       const r = runs[i], c = committed(r);
@@ -484,6 +572,7 @@
     v.append(h("div", { class: "grid g2" },
       card("Participation, m = 2", "commits almost every attempt", (b) => attemptBars(b, runs[0])),
       card("Participation, m = 5", "aborts whenever a straggler misses the deadline", (b) => attemptBars(b, runs[2]))));
+    if (FLAPI.gridCard) { v.append(h("div", { style: "height:16px" })); v.append(h("div", { class: "grid g2" }, FLAPI.gridCard("fl_minpart_4", "Who answered, m = 4", "workers 3 and 4 miss the deadline on about half the attempts"), FLAPI.gridCard("fl_minpart_5", "Who answered, m = 5", "every missed deadline aborts the attempt"))); }
     v.append(h("p", { class: "note" }, h("b", {}, "The quorum dial: "), "m = 5 is a barrier. It wastes bandwidth and time on aborted attempts. m = 2 is fast but averages over fewer shards per round, which hurts more when the split is non-IID."));
     return v;
   }
@@ -499,7 +588,7 @@
   const meanRound = (r) => committed(r).reduce((a, q) => a + q.round_time_s, 0) / committed(r).length;
   function multi() {
     const m = MN.find((x) => x.id === STATE.mn), mn = RUN(m.id), sn = RUN(m.pair);
-    const v = h("div", {}, sec("VIII", "Multi-node on RCE", "Five runs on the cluster under Slurm. The coordinator ran alone on its own node and each of the four workers on a separate node, talking over the cluster network. The single-node suite (five workers as local processes) is the reference."));
+    const v = h("div", {}, sec("multi", "Multi-node on RCE", "Five runs on the cluster under Slurm. The coordinator ran alone on its own node and each of the four workers on a separate node, talking over the cluster network. The single-node suite (five workers as local processes) is the reference."));
     v.append(card("All multi-node runs", "click a column header to sort", () => {
       const rows = MN.map((x) => { const r = RUN(x.id), c = committed(r); return [x.label, c.length, rejectedN(r) + " / " + aborted(r), r.events.filter((e) => e.event === "worker_dead").length, fmtPct(c[c.length - 1].test_acc), meanRound(r).toFixed(2) + " s", (totalBytes(r) / 1e6).toFixed(1)]; });
       return { custom: table(["run", "commits", "rejects / aborts", "worker deaths", "final acc", "mean round", "MB"], rows, true) };
@@ -517,7 +606,7 @@
     const accS = () => { const x = S((r, n, c) => accSeries(n, c, r, "round")); if (m.ceiling) x.push({ name: "ceiling (digits 0-7)", color: css("--ink-3"), dash: true, pts: [{ x: 0, y: m.ceiling }, { x: 30, y: m.ceiling }] }); return x; };
     v.append(h("div", { class: "grid g2" },
       card("Accuracy per round", m.ceiling ? "dashed line = best possible accuracy on this split" : "multi-node against its single-node counterpart", (b) => lineChart(b, { series: accS(), xLabel: "round", yLabel: "test accuracy", yDomain: m.ceiling ? [0, 1] : [0.95, 1], ...pctAxis })),
-      card("Round duration", "includes network transfer on separate nodes", (b) => lineChart(b, { series: S((r, n, c) => ({ name: n, color: c, pts: committed(r).map((q) => ({ x: q.version, y: q.round_time_s, meta: `${q.accepted}/${q.invited} workers` })) })), xLabel: "round", yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(2) + " s" }))));
+      card("Round duration", "includes network transfer on separate nodes", (b) => lineChart(b, { series: S((r, n, c) => ({ name: n, color: c, run: runName(r), pts: committed(r).map((q) => ({ x: q.version, y: q.round_time_s, att: q.round_id, meta: `${q.accepted}/${q.invited} workers` })) })), xLabel: "round", yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(2) + " s" }))));
     v.append(h("div", { style: "height:16px" }));
     const extra = m.id === "mn_mixed_4w" ? card("Why the mixed run is slower", "samples per worker in the mixed 4-worker split", (b) => hbars(b, D.partitions.mixed_4.sizes.map((n, i) => ({ label: "worker " + i, value: n, color: slot(i) })), (x) => x.toLocaleString(), { col: "samples" })) : card("Participation per attempt", "workers that answered each round", (b) => attemptBars(b, mn));
     v.append(h("div", { class: "grid g2" }, card("Bytes per round", "", (b) => bytesStack(b, mn)), extra));
@@ -528,7 +617,7 @@
   }
 
   function explore() {
-    const v = h("div", {}, sec("IX", "Run explorer", "Pick any run to see its exact configuration, every round, the coordinator's event stream and the raw process logs."));
+    const v = h("div", {}, sec("explore", "Run explorer", "Pick any run to see its exact configuration, every round, the coordinator's event stream and the raw process logs."));
     v.append(h("div", { class: "controls" }, h("label", {}, "run ", h("select", { onchange(e) { STATE.run = e.target.value; STATE.logf = "coordinator.log"; render(); } }, RUNS_NAMES.map((n) => h("option", { value: n, selected: n === STATE.run }, n)))), nm(STATE.run)));
     const r = RUN(STATE.run), L = r.launcher || {};
     v.append(card("Configuration", "launcher.json, or the Slurm settings for the multi-node run", (b) => {
@@ -553,7 +642,7 @@
   }
 
   function notes() {
-    const v = h("div", {}, sec("X", "Method and limits", "How the numbers were produced, and what they do not show."));
+    const v = h("div", {}, sec("notes", "Method and limits", "How the numbers were produced, and what they do not show."));
     v.append(h("div", { class: "grid g2" },
       h("section", { class: "card" }, h("h3", {}, "Round protocol"), h("ol", { class: "lede" },
         h("li", {}, "Start: increment round_id, write it to the checkpoint, send TRAIN with the global model to every live worker, start the deadline."),
@@ -580,19 +669,56 @@
   }
 
   const VIEWS = { overview, central, data: dataTab, comm, strag, fail, minp, multi, explore, notes };
+  const DEFAULTS = { ...STATE, mn: "mn_iid_4w_118401", rpRun: "fl_worker_crash", rpAtt: 1, cmpMetric: "acc_round", cmpZoom: "top", cmp: ["fl_iid", "fl_dirichlet", "fl_classes2", "centralized"] };
+  Object.assign(STATE, { rpRun: DEFAULTS.rpRun, rpAtt: DEFAULTS.rpAtt, cmpMetric: DEFAULTS.cmpMetric, cmpZoom: DEFAULTS.cmpZoom, cmp: DEFAULTS.cmp.slice() });
+  const PERSIST = ["target", "part", "pn", "fail", "run", "bytesRun", "cmpAxis", "mn", "rpRun", "rpAtt", "cmpMetric", "cmpZoom"];
 
   // ---------- shell ----------
+  function writeHash() {
+    const p = new URLSearchParams();
+    for (const k of PERSIST) if (STATE[k] != null && STATE[k] !== DEFAULTS[k]) p.set(k, STATE[k]);
+    if (STATE.cmp.join() !== DEFAULTS.cmp.join()) p.set("cmp", STATE.cmp.join(","));
+    const q = p.toString();
+    try { history.replaceState(null, "", "#" + STATE.tab + (q ? "?" + q : "")); } catch (e) { /* file:// in some browsers */ }
+  }
+  function readHash() {
+    const [head, q] = location.hash.slice(1).split("?"), [k, arg] = head.split(":");
+    if (VIEWS[k]) STATE.tab = k;
+    if (k === "multi" && arg && RUN(arg)) STATE.mn = arg;
+    if (q) for (const [key, val] of new URLSearchParams(q)) {
+      if (key === "cmp") STATE.cmp = val.split(",").filter((n) => n === "centralized" || RUN(n)).slice(0, 5);
+      else if (PERSIST.includes(key)) STATE[key] = typeof DEFAULTS[key] === "number" ? +val : val;
+    }
+  }
   function render() {
     REDRAW = [];
     const main = $("#view"); main.innerHTML = ""; hideTip();
     main.append(VIEWS[STATE.tab]());
     document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === STATE.tab)));
+    writeHash();
   }
-  const tabs = $("#tabs");
-  TABS.forEach(([k, label, n]) => tabs.append(h("button", { role: "tab", "data-tab": k, onclick() { STATE.tab = k; location.hash = k; render(); scrollTo(0, 0); } }, h("small", {}, "Sheet " + n), label)));
-  const fromHash = () => { const [k, arg] = location.hash.slice(1).split(":"); if (VIEWS[k]) STATE.tab = k; if (k === "multi" && arg && RUN(arg)) STATE.mn = arg; };
-  addEventListener("hashchange", () => { fromHash(); render(); });
-  fromHash();
+  function go(tab, patch) { Object.assign(STATE, patch || {}); STATE.tab = tab; render(); scrollTo(0, 0); }
+  function buildTabs() {
+    const tabs = $("#tabs"); tabs.innerHTML = "";
+    TABS.forEach(([k, label], i) => tabs.append(h("button", { role: "tab", "data-tab": k, onclick() { go(k); } }, h("small", {}, "Sheet " + ROMAN[i]), label)));
+  }
+  function registerTab(key, label, view, beforeKey) {
+    const i = TABS.findIndex((x) => x[0] === beforeKey);
+    TABS.splice(i < 0 ? TABS.length : i, 0, [key, label]); VIEWS[key] = view;
+  }
+
+  // theme: auto (follows the system) -> light -> dark
+  const THEMES = ["auto", "light", "dark"];
+  let theme = "auto";
+  function applyTheme() {
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    const b = $("#theme"); if (b) b.textContent = "theme: " + theme;
+  }
+  function cycleTheme() {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    try { localStorage.setItem("fl-theme", theme); } catch (e) { /* ignore */ }
+    applyTheme(); contours(); render();
+  }
 
   // contour-line background (decorative)
   function contours() {
@@ -603,8 +729,29 @@
       s("path", { d: d + "Z", fill: "none", stroke: css("--contour"), "stroke-width": 1.2 }, svg);
     } });
   }
-  contours();
-  $("#meta").innerHTML = `${RUNS_NAMES.length} runs · ${D.centralized.rows.length - 1} epochs baseline<br>RCE cluster · Slurm`;
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { contours(); render(); });
-  render();
+
+  // keyboard: 1-9,0 jump to a sheet; [ and ] step through sheets
+  const hooks = { keys: [] };
+  document.addEventListener("keydown", (e) => {
+    const t = e.target, tag = t && t.tagName;
+    if (e.ctrlKey || e.metaKey || e.altKey || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    for (const f of hooks.keys) if (f(e)) return;
+    const i = TABS.findIndex((x) => x[0] === STATE.tab);
+    if (e.key === "[" || e.key === "]") go(TABS[(i + (e.key === "]" ? 1 : TABS.length - 1)) % TABS.length][0]);
+    else if (/^[0-9]$/.test(e.key)) { const j = e.key === "0" ? 9 : +e.key - 1; if (TABS[j]) go(TABS[j][0]); }
+  });
+
+  function start() {
+    try { theme = localStorage.getItem("fl-theme") || "auto"; } catch (e) { /* storage blocked */ }
+    buildTabs(); readHash(); applyTheme(); contours();
+    $("#meta").innerHTML = `${RUNS_NAMES.length} runs · ${D.centralized.rows.length - 1} epochs baseline<br>RCE cluster · Slurm`;
+    const tb = $("#theme"); if (tb) tb.addEventListener("click", cycleTheme);
+    addEventListener("hashchange", () => { readHash(); render(); });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { contours(); render(); } });
+    render();
+  }
+  const FLAPI = { D, h, s, css, slot, esc, fmtPct, fmtMB, fmtS, niceTicks, card, lineChart, hbars, table, tile, sec, legend, seg, showTip, hideTip,
+    RUN, RUNS_NAMES, curve, committed, totalBytes, aborted, rejectedN, timeTo, cenRows, nm, LABEL, STATE, DEFAULTS, render, go, registerTab, start,
+    runName, accSeries, pctAxis, hooks, FAIL_NOTE, MN, saveBlob, downloadPng, downloadCsv, slug, attemptBars, bytesStack, worldFaults, TABS };
+  window.FL = FLAPI;
 })();

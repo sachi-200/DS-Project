@@ -10,8 +10,9 @@ p.add_argument("--out", default="dashboard/data.js")
 p.add_argument("--partitions", default="data/partitions")
 a = p.parse_args()
 
-KEEP = {"reject", "worker_dead", "simulated_crash", "start", "stop", "register"}
+KEEP = {"reject", "worker_dead", "simulated_crash", "start", "stop", "register", "round_end"}
 LOG_LINES = 400
+COORD_LOG_LINES = 3000
 
 
 def num(v):
@@ -24,13 +25,13 @@ def num(v):
     return None if math.isnan(f) else f
 
 
-def read_log(path):
+def read_log(path, limit=LOG_LINES):
     try:
         lines = open(path, errors="replace").read().splitlines()
     except OSError:
         return ""
-    if len(lines) > LOG_LINES:
-        lines = lines[:LOG_LINES // 2] + [f"... [{len(lines) - LOG_LINES} lines omitted] ..."] + lines[-LOG_LINES // 2:]
+    if len(lines) > limit:
+        lines = lines[:limit // 2] + [f"... [{len(lines) - limit} lines omitted] ..."] + lines[-limit // 2:]
     return "\n".join(lines)
 
 
@@ -40,16 +41,19 @@ for d in sorted(glob.glob(f"{a.src}/results/*/")):
     if name == "centralized" or not os.path.exists(d + "rounds.csv"):
         continue
     rows = [{k: num(v) for k, v in r.items()} for r in csv.DictReader(open(d + "rounds.csv"))]
-    events = []
+    events, config = [], {}
     if os.path.exists(d + "events.jsonl"):
         for line in open(d + "events.jsonl"):
             e = json.loads(line)
+            if e.get("event") == "start" and not config:
+                config = e.get("config", {})
             if e.get("event") in KEEP:
                 e.pop("config", None)
                 events.append(e)
     launcher = json.load(open(d + "launcher.json")) if os.path.exists(d + "launcher.json") else {}
-    logs = {os.path.basename(f): read_log(f) for f in sorted(glob.glob(d + "logs/*.log"))}
-    runs[name] = {"rows": rows, "events": events, "launcher": launcher, "logs": logs}
+    logs = {os.path.basename(f): read_log(f, COORD_LOG_LINES if os.path.basename(f) == "coordinator.log" else LOG_LINES) for f in sorted(glob.glob(d + "logs/*.log"))}
+    part = os.path.basename(launcher.get("partition", "")).replace(".npz", "")
+    runs[name] = {"rows": rows, "events": events, "launcher": launcher, "logs": logs, "config": config, "partition": part}
 
 cen_dir = f"{a.src}/results/centralized/"
 cen = {"rows": [{k: num(v) for k, v in r.items()} for r in csv.DictReader(open(cen_dir + "centralized.csv"))],
@@ -61,6 +65,11 @@ for f in sorted(glob.glob(f"{a.partitions}/*.json")):
 
 summary = [{k: num(v) for k, v in r.items()} for r in csv.DictReader(open(f"{a.src}/figures/summary.csv"))]
 slurm = {os.path.basename(f): open(f, errors="replace").read()[-6000:] for f in glob.glob(f"{a.src}/slurm-*.out")}
+import re
+for txt in slurm.values():   # multi-node runs have no launcher.json: take the partition from the Slurm output
+    m = re.search(r"partition data/partitions/(\S+?)\.npz, output in results/(\S+)", txt)
+    if m and m.group(2) in runs and not runs[m.group(2)]["partition"]:
+        runs[m.group(2)]["partition"] = m.group(1)
 
 os.makedirs(os.path.dirname(a.out), exist_ok=True)
 with open(a.out, "w") as f:

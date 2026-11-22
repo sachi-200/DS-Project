@@ -116,8 +116,20 @@ The coordinator flag `--crash-after-version V` simulates a coordinator crash; wi
 
 ## Dashboard
 
-`dashboard/index.html` is a static, dependency-free page (ten tabs: overview, centralized vs FL,
-data splits, communication, stragglers, failures, minimum participation, multi-node, run explorer,
-method). Open it by double-clicking; it needs no server. To refresh it after new runs, copy
-`results/` and `figures/summary.csv` from the cluster into `cluster_data/` and run
-`python3 build_dashboard.py`.
+`dashboard/index.html` is a static, dependency-free page. Open it by double-clicking; it needs no server.
+Twelve sheets: overview, centralized vs FL, data splits, communication, stragglers, failures, minimum
+participation, multi-node, **round replay**, **compare runs**, run explorer, method and limits.
+
+- **Round replay**: an animated coordinator and workers. Play, pause, step or scrub through any run and watch
+  the model go out, the updates come back (or arrive late, get rejected, or never come because the worker died),
+  the FedAvg shares `n_i / N`, and the accuracy change. Space plays, arrow keys step.
+- **Compare runs**: tick up to five runs plus the centralized baseline and overlay them on one chart.
+- Charts: drag to zoom, click a legend entry to hide a line, click a point to open that round in the replay.
+  Every card can export its data as CSV and its chart as PNG.
+- Workers-by-rounds heatmaps on the Failures and Participation sheets show who answered every attempt.
+- The URL records the sheet and the selections, so a view can be shared as a link. Keys: `1`-`9`,`0` jump to a
+  sheet, `[` and `]` step through them. The theme button cycles system / light / dark.
+
+To refresh it after new runs, copy `results/` and `figures/summary.csv` from the cluster into `cluster_data/` and
+run `python3 build_dashboard.py`. Checks: `python3 verify.py` (data), `node dashboard/tests/derive.test.js`
+(replay logic) and `dashboard/tests/selftest.html` (interactions, expect "all 25 checks passed").
