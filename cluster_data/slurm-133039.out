@@ -1,0 +1,8 @@
+==========================================
+SLURM_JOB_ID = 133039
+SLURM_NODELIST = node[01-04,07]
+SLURM_JOB_GPUS = 
+==========================================
+coordinator on node01:33039 (alone), workers on: node02,node03,node04,node07
+partition data/partitions/classes2_4.npz, output in results/mn_classes2_4w
+done; see results/mn_classes2_4w/rounds.csv

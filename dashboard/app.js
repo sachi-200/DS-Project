@@ -299,7 +299,7 @@
   const LABEL = { fl_iid: "FL · IID", fl_dirichlet: "FL · Dirichlet 0.3", fl_mixed: "FL · mixed", fl_classes2: "FL · 2 classes/worker",
     fl_straggler_wait: "straggler · wait 60 s", fl_straggler_timeout: "straggler · timeout 12 s", fl_worker_crash: "worker crash", fl_worker_hang: "worker hang (heartbeats)",
     fl_worker_hang_nohb: "worker hang (no heartbeats)", fl_coord_restart: "coordinator restart", fl_bad_messages: "bad messages", fl_quorum_lost: "quorum lost",
-    fl_minpart_2: "min participation = 2", fl_minpart_4: "min participation = 4", fl_minpart_5: "min participation = 5", mn_iid_4w_118401: "multi-node · IID · 4 workers", centralized: "centralized" };
+    fl_minpart_2: "min participation = 2", fl_minpart_4: "min participation = 4", fl_minpart_5: "min participation = 5", mn_iid_4w_118401: "multi-node · IID (118401)", mn_iid_4w_133035: "multi-node · IID repeat (133035)", mn_classes2_4w: "multi-node · 2 classes/worker", mn_crash_4w: "multi-node · worker crash", mn_mixed_4w: "multi-node · mixed", centralized: "centralized" };
   const nm = (n) => LABEL[n] || n;
   let STATE = { target: 0.97, tab: "overview", part: "iid", pn: 5, fail: "fl_worker_crash", xmode: "round", xmodeCmp: "round", run: "fl_iid", logf: "coordinator.log", bytesRun: "fl_iid", cmpAxis: "round" };
 
@@ -314,7 +314,7 @@
     const flAcc = committed(fl).slice(-1)[0].test_acc;
     const tFl = timeTo(curve(fl), STATE.target), tCe = timeTo(cenRows(), STATE.target);
     const raw = D.centralized.summary.raw_data_bytes;
-    const v = h("div", {}, sec("I", "Overview", "Seventeen runs of one coordinator and four to five workers training a small CNN on MNIST. Everything below was recorded on the RCE cluster; hover any mark for the exact numbers, or flip a card to its table."));
+    const v = h("div", {}, sec("I", "Overview", `${RUNS_NAMES.length + 1} runs of one coordinator and four to five workers training a small CNN on MNIST. Everything below was recorded on the RCE cluster; hover any mark for the exact numbers, or flip a card to its table.`));
     v.append(h("div", { class: "controls" }, h("label", {}, "target accuracy ", h("input", { type: "range", min: 0.9, max: 0.995, step: 0.005, value: STATE.target, oninput(e) { STATE.target = +e.target.value; render(); } }), h("b", {}, (STATE.target * 100).toFixed(1) + "%"))));
     v.append(h("div", { class: "grid g4" },
       tile("Centralized accuracy", fmtPct(last.test_acc), `${cen.length - 1} epochs, ${fmtS(last.elapsed_s)} on one core`, slot(4)),
@@ -488,24 +488,42 @@
     return v;
   }
 
+  const MN = [
+    { id: "mn_iid_4w_118401", label: "IID · job 118401", pair: "fl_iid", slurm: "slurm-118401.out", note: "Clean baseline across nodes." },
+    { id: "mn_iid_4w_133035", label: "IID repeat · job 133035", pair: "fl_iid", slurm: "slurm-133035.out", note: "Same setup run again on the same nodes. Round 1 and the final accuracy match job 118401 exactly, so the runs are reproducible." },
+    { id: "mn_classes2_4w", label: "2 classes per worker · job 133039", pair: "fl_classes2", slurm: "slurm-133039.out", ceiling: 0.8017, note: "With 4 workers x 2 digits, digits 8 and 9 exist on no worker, so no model can beat 80.2% (they are 1,983 of 10,000 test images). The single-node 2-class run used 5 workers and covers all ten digits, so the two are not comparable." },
+    { id: "mn_crash_4w", label: "worker 2 crash at round 8 · job 133040", pair: "fl_worker_crash", slurm: "slurm-133040.out", note: "Worker 2 exits at round 8 on node04. Round 8 commits with 3 of 4, later rounds invite 3. The line 'srun: error: node04: task 2: Exited with exit code 1' in the Slurm log is that injected crash, not a real failure." },
+    { id: "mn_mixed_4w", label: "mixed · job 133042/133043", pair: "fl_mixed", slurm: "slurm-133043.out", note: "Two workers hold about 27k samples each and two hold about 3k. A round ends when all four reply, so round time follows the biggest shard: a straggler caused by data size, not by a slow machine." },
+  ];
+  STATE.mn = STATE.mn || MN[0].id;
+  const meanRound = (r) => committed(r).reduce((a, q) => a + q.round_time_s, 0) / committed(r).length;
   function multi() {
-    const mn = RUN("mn_iid_4w_118401"), sn = RUN("fl_iid");
-    const v = h("div", {}, sec("VIII", "Multi-node on RCE", "The coordinator ran alone on node01 and each of the four workers on its own node (node03 to node06), talking over the cluster network under Slurm job 118401. The single-node run uses five workers as local processes."));
+    const m = MN.find((x) => x.id === STATE.mn), mn = RUN(m.id), sn = RUN(m.pair);
+    const v = h("div", {}, sec("VIII", "Multi-node on RCE", "Five runs on the cluster under Slurm. The coordinator ran alone on its own node and each of the four workers on a separate node, talking over the cluster network. The single-node suite (five workers as local processes) is the reference."));
+    v.append(card("All multi-node runs", "click a column header to sort", () => {
+      const rows = MN.map((x) => { const r = RUN(x.id), c = committed(r); return [x.label, c.length, rejectedN(r) + " / " + aborted(r), r.events.filter((e) => e.event === "worker_dead").length, fmtPct(c[c.length - 1].test_acc), meanRound(r).toFixed(2) + " s", (totalBytes(r) / 1e6).toFixed(1)]; });
+      return { custom: table(["run", "commits", "rejects / aborts", "worker deaths", "final acc", "mean round", "MB"], rows, true) };
+    }, { noTable: true }));
+    v.append(h("div", { style: "height:16px" }));
+    v.append(h("div", { class: "controls" }, h("label", {}, "scenario ", h("select", { onchange(e) { STATE.mn = e.target.value; render(); } }, MN.map((x) => h("option", { value: x.id, selected: x.id === m.id }, x.label))))));
+    v.append(h("p", { class: "lede" }, m.note));
     v.append(h("div", { class: "grid g4" },
-      tile("Multi-node accuracy", fmtPct(committed(mn).slice(-1)[0].test_acc), `${committed(mn).length} rounds · 4 workers`, slot(0)),
-      tile("Mean round time", fmtS(committed(mn).reduce((a, r) => a + r.round_time_s, 0) / committed(mn).length), `single-node: ${fmtS(committed(sn).reduce((a, r) => a + r.round_time_s, 0) / committed(sn).length)}`, slot(1)),
+      tile("Multi-node accuracy", fmtPct(committed(mn).slice(-1)[0].test_acc), `${committed(mn).length} rounds`, slot(0)),
+      tile("Mean round time", fmtS(meanRound(mn)), `single-node ${nm(m.pair)}: ${fmtS(meanRound(sn))}`, slot(1)),
       tile("Traffic", fmtMB(totalBytes(mn)), `single-node: ${fmtMB(totalBytes(sn))}`, slot(2)),
-      tile("Rejects / aborts", `${rejectedN(mn)} / ${aborted(mn)}`, "clean run, no faults injected", slot(3))));
+      tile("Rejects / aborts", `${rejectedN(mn)} / ${aborted(mn)}`, `${mn.events.filter((e) => e.event === "worker_dead").length} worker deaths`, slot(3))));
     v.append(h("div", { style: "height:16px" }));
-    const S = (f) => [f(mn, "multi-node · 4 workers", slot(0)), f(sn, "single-node · 5 workers", slot(1))];
+    const S = (f) => [f(mn, "multi-node · 4 workers", slot(0)), f(sn, `single-node · ${sn.launcher.workers || 5} workers`, slot(1))];
+    const accS = () => { const x = S((r, n, c) => accSeries(n, c, r, "round")); if (m.ceiling) x.push({ name: "ceiling (digits 0-7)", color: css("--ink-3"), dash: true, pts: [{ x: 0, y: m.ceiling }, { x: 30, y: m.ceiling }] }); return x; };
     v.append(h("div", { class: "grid g2" },
-      card("Accuracy per round", "both converge to the same accuracy", (b) => lineChart(b, { series: S((r, n, c) => accSeries(n, c, r, "round")), xLabel: "round", yLabel: "test accuracy", yDomain: [0.95, 1], ...pctAxis })),
-      card("Round duration", "includes network transfer and per-round setup on separate nodes", (b) => lineChart(b, { series: S((r, n, c) => ({ name: n, color: c, pts: committed(r).map((q) => ({ x: q.version, y: q.round_time_s })) })), xLabel: "round", yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(2) + " s" }))));
+      card("Accuracy per round", m.ceiling ? "dashed line = best possible accuracy on this split" : "multi-node against its single-node counterpart", (b) => lineChart(b, { series: accS(), xLabel: "round", yLabel: "test accuracy", yDomain: m.ceiling ? [0, 1] : [0.95, 1], ...pctAxis })),
+      card("Round duration", "includes network transfer on separate nodes", (b) => lineChart(b, { series: S((r, n, c) => ({ name: n, color: c, pts: committed(r).map((q) => ({ x: q.version, y: q.round_time_s, meta: `${q.accepted}/${q.invited} workers` })) })), xLabel: "round", yLabel: "seconds", zeroY: true, yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(2) + " s" }))));
     v.append(h("div", { style: "height:16px" }));
-    v.append(h("div", { class: "grid g2" },
-      card("Bytes per round, multi-node", "", (b) => bytesStack(b, mn)),
-      card("Slurm job output", "tail of slurm-118401.out", (b) => { b.append(h("pre", { class: "log" }, D.slurm["slurm-118401.out"] || "not found")); return null; }, { noTable: true })));
-    v.append(h("p", { class: "note" }, h("b", {}, "Caveat: "), "only one multi-node run was recorded, with four workers against five in the single-node suite, so the comparison shows that the system works across nodes rather than isolating network cost."));
+    const extra = m.id === "mn_mixed_4w" ? card("Why the mixed run is slower", "samples per worker in the mixed 4-worker split", (b) => hbars(b, D.partitions.mixed_4.sizes.map((n, i) => ({ label: "worker " + i, value: n, color: slot(i) })), (x) => x.toLocaleString(), { col: "samples" })) : card("Participation per attempt", "workers that answered each round", (b) => attemptBars(b, mn));
+    v.append(h("div", { class: "grid g2" }, card("Bytes per round", "", (b) => bytesStack(b, mn)), extra));
+    v.append(h("div", { style: "height:16px" }));
+    v.append(card("Slurm job output", m.slurm, (b) => { b.append(h("pre", { class: "log" }, D.slurm[m.slurm] || "not found")); return null; }, { noTable: true }));
+    v.append(h("p", { class: "note" }, h("b", {}, "Caveat: "), "the multi-node runs use four workers and the single-node suite five, and each scenario was run once, so differences of a few hundredths of a percent are noise."));
     return v;
   }
 
@@ -547,13 +565,14 @@
         h("li", {}, "MNIST, CNN with ~47k parameters, SGD lr 0.05, batch 32, one local epoch per round."),
         h("li", {}, "Every process pinned to one thread. Centralized uses one core; FL workers run in parallel."),
         h("li", {}, "Single-node suite: five workers as local processes on one compute node (loopback TCP)."),
-        h("li", {}, "Multi-node: Slurm job 118401, coordinator alone on node01, four workers on node03 to node06."),
+        h("li", {}, "Multi-node: five Slurm jobs, each with the coordinator alone on node01 and four workers on separate nodes."),
         h("li", {}, "Bytes counted at the coordinator including framing; late updates count in the round they arrive in.")))));
     v.append(h("div", { style: "height:16px" }));
     v.append(h("div", { class: "grid g2" },
       h("section", { class: "card" }, h("h3", {}, "Limitations"), h("ul", { class: "lede" },
         h("li", {}, "Single seed per experiment, so small accuracy gaps (a few hundredths of a percent) are within noise."),
-        h("li", {}, "One multi-node run, with four workers; fault injection was done on a single node."),
+        h("li", {}, "Multi-node runs use four workers (the single-node suite used five) and cover one failure case, a worker crash; stragglers, hangs and coordinator restarts were tested on a single node only."),
+        h("li", {}, "The 4-worker 2-classes split covers only digits 0 to 7, so its accuracy is capped at 80.2%; compare it with the 5-worker split only with that in mind."),
         h("li", {}, "The coordinator is a single point of failure. It recovers from a checkpoint but is not replicated."),
         h("li", {}, "min-participation is a local check by the only decision-maker, not a consensus protocol."))),
       h("section", { class: "card" }, h("h3", {}, "Privacy"), h("p", { class: "lede" }, "Raw samples never leave a worker, but model updates are a function of the local data and can leak it, for example through gradient inversion or membership inference. FedAvg alone is not a privacy guarantee; secure aggregation or differential privacy would be needed for one."))));
@@ -571,7 +590,7 @@
   }
   const tabs = $("#tabs");
   TABS.forEach(([k, label, n]) => tabs.append(h("button", { role: "tab", "data-tab": k, onclick() { STATE.tab = k; location.hash = k; render(); scrollTo(0, 0); } }, h("small", {}, "Sheet " + n), label)));
-  const fromHash = () => { const k = location.hash.slice(1); if (VIEWS[k]) STATE.tab = k; };
+  const fromHash = () => { const [k, arg] = location.hash.slice(1).split(":"); if (VIEWS[k]) STATE.tab = k; if (k === "multi" && arg && RUN(arg)) STATE.mn = arg; };
   addEventListener("hashchange", () => { fromHash(); render(); });
   fromHash();
 

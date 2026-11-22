@@ -1,0 +1,9 @@
+==========================================
+SLURM_JOB_ID = 133040
+SLURM_NODELIST = node[01-04,07]
+SLURM_JOB_GPUS = 
+==========================================
+coordinator on node01:33040 (alone), workers on: node02,node03,node04,node07
+partition data/partitions/iid_4.npz, output in results/mn_crash_4w
+srun: error: node04: task 2: Exited with exit code 1
+done; see results/mn_crash_4w/rounds.csv
