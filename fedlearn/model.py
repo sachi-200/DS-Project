@@ -37,13 +37,18 @@ def num_params(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
 
 
-def train_epochs(model, loader, epochs: int, lr: float, momentum: float = 0.0) -> float:
-    """Plain SGD for `epochs` passes over `loader`; returns the mean training loss."""
+def train_epochs(model, loader, epochs: int, lr: float, momentum: float = 0.0, stop=None) -> float:
+    """Plain SGD for `epochs` passes over `loader`; returns the mean training loss.
+
+    `stop`, if given, is called before every batch; training ends early when it returns True.
+    """
     model.train()
     opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
     total, count = 0.0, 0
     for _ in range(epochs):
         for x, y in loader:
+            if stop is not None and stop():
+                return total / max(count, 1)
             opt.zero_grad()
             loss = F.cross_entropy(model(x), y)
             loss.backward()

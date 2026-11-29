@@ -5,6 +5,8 @@
 #   sbatch slurm/fl_job.sbatch                          # IID, 5 workers
 #   PARTITION=classes2 NAME=fl_classes2 sbatch slurm/fl_job.sbatch
 #   WORKER_ARGS="--slow=10" sbatch slurm/fl_job.sbatch  # extra flags for every worker
+#   WORKER_FAULTS="2:--crash-at-round=8 4:--slow=10" sbatch slurm/fl_job.sbatch  # per worker
+#   sbatch --ntasks=7 slurm/fl_job.sbatch               # 6 workers (needs *_6.npz)
 #
 # Run `python3 prepare_data.py` once on the login node first (compute nodes often have
 # no internet access), from a directory on the shared filesystem.
@@ -37,8 +39,12 @@ sleep 5
 
 # SLURM_PROCID numbers the workers 0..NUM_WORKERS-1.
 srun --ntasks="$NUM_WORKERS" --exact bash -c "
+  FAULTS=''
+  for spec in ${WORKER_FAULTS:-}; do
+    [ \"\${spec%%:*}\" = \"\$SLURM_PROCID\" ] && FAULTS=\"\$FAULTS \${spec#*:}\"
+  done
   python3 -u worker.py --worker-id \$SLURM_PROCID --host $COORD_HOST --port $PORT \
-    --partition data/partitions/${PARTITION}_${NUM_WORKERS}.npz ${WORKER_ARGS:-} \
+    --partition data/partitions/${PARTITION}_${NUM_WORKERS}.npz ${WORKER_ARGS:-} \$FAULTS \
     > $OUT/logs/worker_\$SLURM_PROCID.log 2>&1" &
 WORKERS_PID=$!
 

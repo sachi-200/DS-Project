@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Local experiment output. The canonical results from the cluster live in cluster_data/.
+/results/
+/figures/
+/slurm-*.out

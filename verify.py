@@ -5,7 +5,7 @@
 
 Prints PASS/FAIL per check and exits 1 if anything failed.
 """
-import argparse, csv, glob, json, math, os, sys
+import argparse, csv, glob, json, math, os, re, sys
 import numpy as np
 
 ap = argparse.ArgumentParser()
@@ -68,9 +68,13 @@ for pf in sorted(glob.glob(f"{a.partitions}/*.npz")):
     complete = len(allidx) == len(labels)
     covered = sorted({d for c in counts for d in range(10) if c[d] > 0})
     nworkers = len(parts)
-    expect_complete = not n.startswith("classes2") or nworkers * 2 >= 10   # k=2 classes per worker
+    km = re.match(r"classes(\d+)_", n)
+    k = int(km.group(1)) if km else None
+    expect_complete = k is None or nworkers * k >= 10   # k classes per worker
+    if k is not None:
+        check(f"{n}: every worker sees exactly {k} classes", all(sum(1 for v in c if v) == k for c in counts))
     check(f"{n}: disjoint, in range, json counts match real labels", disjoint and in_range and counts == meta["class_counts"])
-    check(f"{n}: covers all 60000 samples" if expect_complete else f"{n}: incomplete by design (only {nworkers} x 2 = {nworkers*2} digits)",
+    check(f"{n}: covers all 60000 samples" if expect_complete else f"{n}: incomplete by design (only {nworkers} x {k} = {nworkers*k} digits)",
           complete == expect_complete, f"{len(allidx)} samples, digits {covered}")
 
 # ---------------------------------------------------------------------------------------
@@ -139,8 +143,14 @@ for r in runs:
     if not c:
         print(f"  [skip] {r}: no start config recorded")
         continue
-    same = all(c.get(k) == cs[k] for k in ("batch_size", "lr", "momentum", "seed", "threads")) and c.get("local_epochs") == 1
-    check(f"{r}: batch {c.get('batch_size')}, lr {c.get('lr')}, momentum {c.get('momentum')}, seed {c.get('seed')}, 1 local epoch == centralized", same)
+    # Runs named *_s<N> use seed N and *_e<N> use N local epochs on purpose; the rest must match.
+    sm, em = re.search(r"_s(\d+)$", r), re.search(r"_e(\d+)$", r)
+    want_seed = int(sm.group(1)) if sm else cs["seed"]
+    want_epochs = int(em.group(1)) if em else 1
+    same = all(c.get(k) == cs[k] for k in ("batch_size", "lr", "momentum", "threads")) \
+        and c.get("seed") == want_seed and c.get("local_epochs") == want_epochs
+    check(f"{r}: batch {c.get('batch_size')}, lr {c.get('lr')}, momentum {c.get('momentum')}, "
+          f"seed {c.get('seed')} (want {want_seed}), {c.get('local_epochs')} local epoch(s) (want {want_epochs})", same)
 print(f"  centralized: batch {cs['batch_size']}, lr {cs['lr']}, momentum {cs['momentum']}, seed {cs['seed']}, threads {cs['threads']}, {cs['epochs']} epochs")
 
 # ---------------------------------------------------------------------------------------
@@ -175,6 +185,56 @@ nohb, hb = rj("fl_worker_hang_nohb"), rj("fl_worker_hang")
 check("hang without heartbeats: later rounds wait out the deadline; with heartbeats they do not",
       sum(x["close_reason"] == "deadline" for x in nohb) >= 5 and sum(x["close_reason"] == "deadline" for x in hb) <= 2,
       f"nohb {sum(x['close_reason'] == 'deadline' for x in nohb)} deadline rounds, hb {sum(x['close_reason'] == 'deadline' for x in hb)}")
+
+# ---------------------------------------------------------------------------------------
+print("\n6. Extra experiments (skipped when the run is not in --results)")
+def have(run):
+    return run in runs
+def crash_round(run, wid):
+    for e in events_of(run):
+        if e["event"] == "worker_dead" and e["worker"] == wid:
+            return e["t"]
+    return None
+for run, wid in (("fl_classes2_crash", 2), ("fl_mixed_crash", 4)):
+    if not have(run):
+        print(f"  [skip] {run}")
+        continue
+    rr = rj(run)
+    died = crash_round(run, wid) is not None
+    after = [x for x in rr if str(wid) not in x["accepted_workers"].split()]
+    first_missing = int(after[0]["round_id"]) if after else None
+    later = [x for x in rr if first_missing is not None and int(x["round_id"]) >= first_missing]
+    check(f"{run}: worker {wid} is marked dead, never accepted again, and later rounds still commit with 4",
+          died and all(str(wid) not in x["accepted_workers"].split() and x["status"] == "committed"
+                       and x["accepted"] == "4" for x in later) and len(later) > 0,
+          f"worker {wid} last seen before round {first_missing}")
+if have("fl_classes2_crash") and have("fl_classes2"):
+    a0 = f([x for x in rj("fl_classes2") if x["status"] == "committed"][-1]["test_acc"])
+    a1 = f([x for x in rj("fl_classes2_crash") if x["status"] == "committed"][-1]["test_acc"])
+    print(f"  [info] classes2 final accuracy {a0:.4f} without the crash, {a1:.4f} with worker 2 (digits 4,5) gone")
+for run, n in (("fl_iid_4w", 4), ("fl_iid_6w", 6), ("fl_classes3_4w", 4)):
+    if not have(run):
+        print(f"  [skip] {run}")
+        continue
+    rr = rj(run)
+    check(f"{run}: {n} workers invited and accepted every round, every round commits",
+          all(x["invited"] == str(n) and x["accepted"] == str(n) for x in rr)
+          and sum(x["status"] == "committed" for x in rr) == coord_cfg(run).get("rounds"))
+for e in (2, 5):
+    run = f"fl_iid_e{e}"
+    if have(run):
+        check(f"{run}: coordinator asked for {e} local epochs", coord_cfg(run).get("local_epochs") == e)
+    else:
+        print(f"  [skip] {run}")
+seeds = [r for r in runs if re.search(r"_s\d+$", r)]
+if seeds:
+    for r in seeds:
+        base = re.sub(r"_s\d+$", "", r)
+        if have(base):
+            same_init = rows_of(r)[0]["test_acc"] == rows_of(base)[0]["test_acc"]
+            check(f"{r}: a different seed gives a different initial model than {base}", not same_init)
+else:
+    print("  [skip] seed repeats")
 
 # ---------------------------------------------------------------------------------------
 print()

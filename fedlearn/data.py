@@ -1,6 +1,7 @@
 """MNIST loading and IID / non-IID partitioning of the training set across workers."""
 
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -30,8 +31,21 @@ def partition_iid(labels: np.ndarray, n: int, rng) -> list:
     return [np.sort(p) for p in np.array_split(idx, n)]
 
 
+def classes_covered(n: int, k: int) -> int:
+    """How many of the 10 digits a k-classes-per-worker split over n workers covers."""
+    return len({c for w in range(n) for c in _classes_for(w, k)})
+
+
 def partition_classes(labels: np.ndarray, n: int, k: int, rng) -> list:
-    """Pathological non-IID: each worker only sees k classes."""
+    """Pathological non-IID: each worker only sees k classes.
+
+    With n * k < 10 some digits are owned by no worker and are left out entirely.
+    """
+    if not 1 <= k <= NUM_CLASSES:
+        raise ValueError("k must be between 1 and 10")
+    if classes_covered(n, k) < NUM_CLASSES:
+        warnings.warn(f"{n} workers x {k} classes covers only {classes_covered(n, k)} of 10 digits; "
+                      f"use k >= {-(-NUM_CLASSES // n)} for full coverage", stacklevel=2)
     owners = {c: [] for c in range(NUM_CLASSES)}
     for w in range(n):
         for c in _classes_for(w, k):
@@ -46,9 +60,17 @@ def partition_classes(labels: np.ndarray, n: int, k: int, rng) -> list:
     return [np.sort(np.concatenate(p)) for p in parts]
 
 
-def partition_dirichlet(labels: np.ndarray, n: int, alpha: float, rng, min_size: int = 50) -> list:
-    """Label skew: each class is split across workers with Dirichlet(alpha) proportions."""
-    while True:
+def partition_dirichlet(labels: np.ndarray, n: int, alpha: float, rng, min_size: int = 50,
+                        max_tries: int = 1000) -> list:
+    """Label skew: each class is split across workers with Dirichlet(alpha) proportions.
+
+    Redraws until every worker has at least `min_size` samples; gives up after `max_tries`.
+    """
+    if alpha <= 0:
+        raise ValueError("alpha must be positive")
+    if n * min_size > len(labels):
+        raise ValueError(f"cannot give {n} workers {min_size} samples each from {len(labels)}")
+    for _ in range(max_tries):
         parts = [[] for _ in range(n)]
         for c in range(NUM_CLASSES):
             idx = rng.permutation(np.where(labels == c)[0])
@@ -58,6 +80,8 @@ def partition_dirichlet(labels: np.ndarray, n: int, alpha: float, rng, min_size:
         parts = [np.sort(np.concatenate(p)) for p in parts]
         if min(len(p) for p in parts) >= min_size:
             return parts
+    raise RuntimeError(f"no Dirichlet({alpha}) split with >= {min_size} samples per worker "
+                       f"in {max_tries} tries; lower min_size or raise alpha")
 
 
 def partition_mixed(labels: np.ndarray, n: int, num_skewed: int, k: int, rng) -> list:

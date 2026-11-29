@@ -8,6 +8,7 @@
 #   PARTITION=classes2 NAME=mn_classes2 sbatch slurm/fl_multinode.sbatch
 #   sbatch --nodes=4 slurm/fl_multinode.sbatch                    # 1 master + 3 workers (needs *_3.npz)
 #   WORKER_ARGS="--slow=10" COORD_ARGS="--rounds 20" sbatch slurm/fl_multinode.sbatch
+#   WORKER_FAULTS="2:--crash-at-round=8 3:--slow=10" sbatch slurm/fl_multinode.sbatch   # per worker
 #
 # Partitions must exist for the worker count: data/partitions/<PARTITION>_<workers>.npz
 # (python3 prepare_data.py --workers <workers>, run on the login node).
@@ -63,8 +64,12 @@ sleep 5
 srun --nodes="$NUM_WORKERS" --ntasks="$NUM_WORKERS" --ntasks-per-node=1 \
      --nodelist="$WORKER_NODES" --exact \
   bash -c "
+    FAULTS=''
+    for spec in ${WORKER_FAULTS:-}; do
+      [ \"\${spec%%:*}\" = \"\$SLURM_PROCID\" ] && FAULTS=\"\$FAULTS \${spec#*:}\"
+    done
     python3 -u worker.py --worker-id \$SLURM_PROCID --host $COORD_HOST --port $PORT \
-      --partition $PART_FILE ${WORKER_ARGS:-} \
+      --partition $PART_FILE ${WORKER_ARGS:-} \$FAULTS \
       > $OUT/logs/worker_\$SLURM_PROCID.log 2>&1" &
 WORKERS_PID=$!
 

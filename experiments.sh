@@ -49,4 +49,7 @@ for m in 2 4 5; do
     -- --rounds 15 --round-timeout 12 --min-participation $m --max-attempts 10 || true
 done
 
+# ---- 5-9. Non-IID failures, worker count, local epochs, seeds ---------------------------
+./experiments_extra.sh
+
 python3 plot_results.py

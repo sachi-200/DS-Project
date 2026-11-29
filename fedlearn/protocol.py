@@ -21,6 +21,7 @@ PROTOCOL_VERSION = 1
 # Message types
 REGISTER = "REGISTER"    # worker -> coordinator: worker_id, num_samples
 WELCOME = "WELCOME"      # coordinator -> worker: accepted registration
+REJECT = "REJECT"        # coordinator -> worker: registration refused (reason), connection closes
 TRAIN = "TRAIN"          # coordinator -> worker: round_id, hyperparameters + global model
 UPDATE = "UPDATE"        # worker -> coordinator: round_id, num_samples, train_loss + local model
 HEARTBEAT = "HEARTBEAT"  # worker -> coordinator: liveness signal

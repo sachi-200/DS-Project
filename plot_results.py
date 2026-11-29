@@ -30,6 +30,9 @@ RUN_COLORS = {
     "fl_worker_crash": SLOTS[2], "fl_worker_hang": SLOTS[3], "fl_worker_hang_nohb": SLOTS[4],
     "fl_coord_restart": SLOTS[5], "fl_bad_messages": SLOTS[6],
     "fl_minpart_2": SLOTS[2], "fl_minpart_4": SLOTS[3], "fl_minpart_5": SLOTS[4],
+    "fl_classes2_crash": SLOTS[7], "fl_mixed_crash": SLOTS[6],
+    "fl_iid_4w": SLOTS[2], "fl_iid_6w": SLOTS[3], "fl_classes3_4w": SLOTS[7],
+    "fl_iid_e2": SLOTS[2], "fl_iid_e5": SLOTS[3],
 }
 LABELS = {
     "centralized": "Centralized", "fl_iid": "FL IID", "fl_dirichlet": "FL Dirichlet(0.3)",
@@ -40,13 +43,23 @@ LABELS = {
     "fl_bad_messages": "Bad/late messages",
     "fl_minpart_2": "min participation 2", "fl_minpart_4": "min participation 4",
     "fl_minpart_5": "min participation 5",
+    "fl_classes2_crash": "2 classes/worker, worker 2 (digits 4,5) crashes",
+    "fl_mixed_crash": "mixed, skewed worker 4 crashes",
+    "fl_iid_4w": "FL IID, 4 workers", "fl_iid_6w": "FL IID, 6 workers",
+    "fl_classes3_4w": "FL 3 classes/worker, 4 workers",
+    "fl_iid_e2": "FL IID, 2 local epochs", "fl_iid_e5": "FL IID, 5 local epochs",
 }
 GROUPS = {
     "data_distribution": ["centralized", "fl_iid", "fl_dirichlet", "fl_mixed", "fl_classes2"],
     "stragglers": ["fl_iid", "fl_straggler_wait", "fl_straggler_timeout"],
     "failures": ["fl_iid", "fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart"],
     "min_participation": ["fl_minpart_2", "fl_minpart_4", "fl_minpart_5"],
+    "noniid_failures": ["fl_classes2", "fl_classes2_crash", "fl_mixed", "fl_mixed_crash"],
+    "scaling": ["fl_iid_4w", "fl_iid", "fl_iid_6w"],
+    "local_epochs": ["fl_iid", "fl_iid_e2", "fl_iid_e5"],
 }
+# Repeats of a run with other seeds are named <run>_s<seed>; the seed-0 run is <run> itself.
+SEEDED = ["fl_iid", "fl_classes2"]
 
 
 def style():
@@ -182,6 +195,94 @@ def plot_bytes(runs, results, path):
     plt.close(fig)
 
 
+def plot_loss(runs, names, path):
+    """Test loss (left) and training loss (right) per round / epoch."""
+    present = [n for n in names if n in runs]
+    if len(present) < 2:
+        return
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4))
+    for i, name in enumerate(present):
+        c = curve(runs[name])
+        a1.plot(c["version"], c["test_loss"], color=color(name, i), label=LABELS.get(name, name))
+        t = c[c["status"] == "committed"]
+        a2.plot(t["version"], t["train_loss"], color=color(name, i), label=LABELS.get(name, name))
+    for ax, what in ((a1, "Test loss (cross-entropy)"), (a2, "Training loss (sample-weighted mean)")):
+        ax.set_yscale("log")
+        ax.set_xlabel("Round (FL) / epoch (centralized)")
+        ax.set_ylabel(what)
+    a1.set_title("Test loss")
+    a2.set_title("Training loss on the workers' own data")
+    a1.legend(loc="upper right")
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def plot_accuracy_vs_bytes(runs, names, title, path):
+    """Accuracy against cumulative MB, which is what local epochs trade against."""
+    present = [n for n in names if n in runs]
+    if len(present) < 2:
+        return
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    for i, name in enumerate(present):
+        d = runs[name]
+        d = d[d["status"] != "init"]
+        cum = ((d["bytes_sent"] + d["bytes_recv"]).cumsum() / 1e6).values
+        ok = d["status"].values == "committed"
+        ax.plot(cum[ok], d["test_acc"].values[ok], color=color(name, i), label=LABELS.get(name, name))
+    ax.set_ylim(0.9, 1.0)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("Cumulative MB exchanged by the coordinator")
+    ax.set_ylabel("Test accuracy")
+    ax.set_title(title)
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def seed_groups(runs):
+    """{base run: [runs for every seed]} for bases that have at least one extra seed."""
+    out = {}
+    for base in SEEDED:
+        members = [n for n in runs if n == base or (n.startswith(base + "_s") and n[len(base) + 2:].isdigit())]
+        if base in runs and len(members) > 1:
+            out[base] = sorted(members)
+    return out
+
+
+def plot_seeds(runs, groups, path):
+    """Mean test accuracy per round across seeds, with a min-max band."""
+    if not groups:
+        return
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    for i, (base, members) in enumerate(groups.items()):
+        curves = [curve(runs[m]).set_index("version")["test_acc"] for m in members]
+        df = pd.concat(curves, axis=1).dropna()
+        c = color(base, i)
+        ax.plot(df.index, df.mean(axis=1), color=c, label=f"{LABELS.get(base, base)} ({len(members)} seeds)")
+        ax.fill_between(df.index, df.min(axis=1), df.max(axis=1), color=c, alpha=0.2, lw=0)
+    ax.set_ylim(0.8, 1.0)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    ax.set_xlabel("Round")
+    ax.set_ylabel("Test accuracy (mean, band = min to max)")
+    ax.set_title("Run-to-run variation across seeds")
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def seed_table(runs, groups):
+    rows = []
+    for base, members in groups.items():
+        finals = np.array([curve(runs[m])["test_acc"].iloc[-1] for m in members])
+        rows.append({"run": base, "seeds": len(members), "final_acc_mean": round(finals.mean(), 4),
+                     "final_acc_std": round(finals.std(ddof=1), 4),
+                     "final_acc_min": round(finals.min(), 4), "final_acc_max": round(finals.max(), 4)})
+    return pd.DataFrame(rows)
+
+
 def plot_partitions(data_dir: Path, path):
     files = sorted((data_dir / "partitions").glob("*.json"))
     if not files:
@@ -264,6 +365,25 @@ def main():
                   ylim=(0.9, 1.0))
     plot_bytes(runs, results, figs / "communication.png")
     plot_partitions(Path(args.data), figs / "partitions.png")
+    plot_loss(runs, dd, figs / "loss_vs_round.png")
+    plot_accuracy(runs, GROUPS["noniid_failures"], "version", "Committed round",
+                  "A crash under non-IID data: losing a worker can lose whole classes",
+                  figs / "noniid_failures_accuracy.png", ylim=(0.5, 1.0))
+    plot_round_metric(runs, GROUPS["noniid_failures"], "accepted", "Accepted updates",
+                      "Participation per round, non-IID crash runs", figs / "noniid_failures_participation.png",
+                      steps=True)
+    plot_accuracy(runs, GROUPS["scaling"], "version", "Round", "Number of workers vs accuracy (IID)",
+                  figs / "scaling_accuracy.png", ylim=(0.9, 1.0))
+    plot_round_metric(runs, GROUPS["scaling"], "bytes_sent", "Bytes sent by the coordinator",
+                      "Number of workers vs bytes per round", figs / "scaling_bytes.png")
+    plot_accuracy_vs_bytes(runs, GROUPS["local_epochs"], "Local epochs: more computation, fewer bytes",
+                           figs / "local_epochs_accuracy_vs_bytes.png")
+    groups = seed_groups(runs)
+    plot_seeds(runs, groups, figs / "seeds_accuracy.png")
+    if groups:
+        seeds = seed_table(runs, groups)
+        seeds.to_csv(figs / "seeds.csv", index=False)
+        print(seeds.to_string(index=False), "\n")
 
     table = summarize(runs, args.target_acc)
     table.to_csv(figs / "summary.csv", index=False)

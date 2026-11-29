@@ -29,7 +29,7 @@ import torch
 
 from fedlearn.data import load_mnist
 from fedlearn.model import MnistCNN, evaluate, get_weights, set_weights
-from fedlearn.protocol import (HEARTBEAT, PROTOCOL_VERSION, REGISTER, SHUTDOWN, TRAIN, UPDATE,
+from fedlearn.protocol import (HEARTBEAT, PROTOCOL_VERSION, REGISTER, REJECT, SHUTDOWN, TRAIN, UPDATE,
                                WELCOME, ByteCounter, Channel, ConnectionClosed, ProtocolError,
                                decode_weights, encode_weights)
 
@@ -41,6 +41,11 @@ ROUND_FIELDS = ["round_id", "version", "status", "close_reason", "invited", "acc
                 "test_loss", "test_acc", "round_time_s", "elapsed_s", "bytes_sent",
                 "bytes_recv", "bytes_model_down", "bytes_model_up", "bytes_heartbeat"]
 
+# Rejections for an update that was for the right round from an invited worker but had bad
+# contents: the worker has answered (badly), so the round stops waiting for it.
+CONTENT_REJECTIONS = {"bad_sample_count", "sample_count_mismatch", "bad_train_loss", "bad_shape",
+                      "non_finite", "update_too_large"}
+
 
 class WorkerConn:
     def __init__(self, worker_id, channel, num_samples):
@@ -48,6 +53,53 @@ class WorkerConn:
         self.channel = channel
         self.num_samples = num_samples
         self.alive = True
+
+
+def is_count(v):
+    """A positive int that is not a bool (JSON true would otherwise pass as 1)."""
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def fedavg(updates):
+    """Sample-weighted FedAvg. `updates` is a list of (num_samples, weight_vector).
+
+    Returns sum_i (n_i / sum_j n_j) * w_i as float32, accumulated in float64.
+    """
+    if not updates:
+        raise ValueError("fedavg needs at least one update")
+    total = sum(n for n, _ in updates)
+    if total <= 0:
+        raise ValueError("fedavg needs a positive total sample count")
+    out = np.zeros(len(updates[0][1]), dtype=np.float64)
+    for n, w in updates:
+        out += (n / total) * np.asarray(w, dtype=np.float64)
+    return out.astype(np.float32)
+
+
+def validate_args(a):
+    """Reject configurations that make the round logic meaningless."""
+    errors = []
+    if a.min_participation < 1:
+        errors.append("--min-participation must be at least 1 (0 would commit a round with no updates)")
+    if a.rounds < 1:
+        errors.append("--rounds must be at least 1")
+    if a.expected_workers < 1:
+        errors.append("--expected-workers must be at least 1")
+    if a.round_timeout <= 0:
+        errors.append("--round-timeout must be positive")
+    if a.max_attempts < 1:
+        errors.append("--max-attempts must be at least 1")
+    if a.heartbeat_timeout < 0:
+        errors.append("--heartbeat-timeout must be >= 0 (0 disables it)")
+    if a.local_epochs < 1 or a.batch_size < 1 or a.lr <= 0:
+        errors.append("--local-epochs and --batch-size must be >= 1 and --lr > 0")
+    if a.max_update_norm < 0:
+        errors.append("--max-update-norm must be >= 0 (0 disables it)")
+    if errors:
+        raise SystemExit("invalid arguments:\n  " + "\n  ".join(errors))
+    if a.min_participation > a.expected_workers:
+        log.warning("--min-participation %d > --expected-workers %d: no round can commit unless "
+                    "extra workers join", a.min_participation, a.expected_workers)
 
 
 class Coordinator:
@@ -105,12 +157,22 @@ class Coordinator:
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         srv.bind((self.args.host, self.args.port))
         srv.listen(64)
-        log.info("listening on %s:%d", self.args.host, self.args.port)
+        self.port = srv.getsockname()[1]  # the real port when --port 0 asked for any free one
+        self.srv = srv
+        log.info("listening on %s:%d", self.args.host, self.port)
         threading.Thread(target=self._accept_loop, args=(srv,), daemon=True).start()
 
     def _accept_loop(self, srv):
         while True:
-            sock, _ = srv.accept()
+            try:
+                sock, _ = srv.accept()
+            except OSError as e:
+                if srv.fileno() == -1:
+                    return  # listening socket closed: we are shutting down
+                # e.g. EMFILE / ECONNABORTED: transient, so keep accepting instead of dying silently
+                log.warning("accept failed: %s", e)
+                time.sleep(0.1)
+                continue
             threading.Thread(target=self._reader, args=(sock,), daemon=True).start()
 
     def _reader(self, sock):
@@ -148,6 +210,18 @@ class Coordinator:
             self.log_event("worker_dead", worker=w.worker_id, reason=reason)
             w.channel.close()
 
+    def _recently_heard(self, w):
+        window = self.args.heartbeat_timeout if self.args.heartbeat_timeout > 0 else 5.0
+        return time.monotonic() - w.channel.last_heard <= window
+
+    def _refuse(self, ch, wid, reason):
+        self.log_event("register_refused", worker=wid, peer=ch.peer, reason=reason)
+        try:
+            ch.send({"type": REJECT, "reason": reason})
+        except OSError:
+            pass
+        ch.close()
+
     def check_heartbeats(self):
         if self.args.heartbeat_timeout <= 0:
             return
@@ -164,11 +238,22 @@ class Coordinator:
         if kind == "register":
             header = ev[2]
             wid, n = header.get("worker_id"), header.get("num_samples")
-            if header.get("v") != PROTOCOL_VERSION or not isinstance(wid, int):
+            if header.get("v") != PROTOCOL_VERSION or not isinstance(wid, int) or isinstance(wid, bool) \
+                    or wid < 0 or not is_count(n):
                 log.warning("bad REGISTER from %s: %s", ch.peer, header)
-                ch.close()
+                self._refuse(ch, wid, "bad_register")
                 return
             old = self.workers.get(wid)
+            if old is not None and old.channel is not ch and old.alive and self._recently_heard(old):
+                # Another process already holds this id and is clearly alive. Taking over would
+                # make the two kick each other off forever, so refuse the newcomer. A genuine
+                # reconnect gets in once the old connection closes or its heartbeats stop.
+                log.warning("refusing REGISTER for worker %d from %s: id in use by %s",
+                            wid, ch.peer, old.channel.peer)
+                self._refuse(ch, wid, "worker_id_in_use")
+                return
+            if old is not None and old.num_samples != n:
+                log.warning("worker %d re-registered with %s samples (was %s)", wid, n, old.num_samples)
             if old is not None and old.channel is not ch:
                 old.alive = False
                 old.channel.close()
@@ -198,40 +283,51 @@ class Coordinator:
         if reason:
             if rnd is not None:
                 rnd["rejections"][reason] += 1
-                if reason in ("bad_sample_count", "bad_shape", "non_finite"):
+                if reason in CONTENT_REJECTIONS:
                     rnd["failed"].add(wid)  # it answered this round, just badly: stop waiting for it
             log.info("rejected update from worker %s for round %s: %s", wid, header.get("round_id"), reason)
             self.log_event("reject", worker=wid, msg_round=header.get("round_id"),
                            current_round=self.round_id, reason=reason)
             return
-        rnd["accepted"][wid] = (header["num_samples"], weights, float(header.get("train_loss", "nan")))
+        rnd["accepted"][wid] = (header["num_samples"], weights, float(header["train_loss"]))
         self.log_event("accept", worker=wid, round_id=self.round_id, num_samples=header["num_samples"],
                        train_time_s=header.get("train_time_s"))
 
     def _validate(self, ch, header, payload, rnd):
+        """Returns (rejection_reason, None) or (None, weights). Never raises on peer input."""
         if header.get("v") != PROTOCOL_VERSION:
             return "bad_version", None
         wid, rid = header.get("worker_id"), header.get("round_id")
         if wid != getattr(ch, "worker_id", None):
             return "worker_id_mismatch", None
-        if not isinstance(rid, int) or rid < self.round_id:
+        if not isinstance(rid, int) or isinstance(rid, bool) or rid < self.round_id:
             return "stale_round", None
-        if rnd is None:
-            return "round_closed", None  # right round, but it already closed (arrived after deadline)
         if rid > self.round_id:
             return "future_round", None
+        if rnd is None:
+            return "round_closed", None  # right round, but it already closed (arrived after deadline)
         if wid not in rnd["invited"]:
             return "not_invited", None
-        if wid in rnd["accepted"]:
-            return "duplicate", None
+        if wid in rnd["accepted"] or wid in rnd["failed"]:
+            return "duplicate", None  # one answer per worker per round, good or bad
         n = header.get("num_samples")
-        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+        if not is_count(n):
             return "bad_sample_count", None
+        registered = self.workers.get(wid)
+        if registered is None or n != registered.num_samples:
+            return "sample_count_mismatch", None  # would let a worker inflate its FedAvg weight
+        loss = header.get("train_loss")
+        if not isinstance(loss, (int, float)) or isinstance(loss, bool) or not np.isfinite(loss):
+            return "bad_train_loss", None
         if len(payload) != 4 * self.num_params:
             return "bad_shape", None
         weights = decode_weights(payload)
         if not np.isfinite(weights).all():
             return "non_finite", None
+        if self.args.max_update_norm > 0:
+            norm = float(np.linalg.norm(weights.astype(np.float64) - self.global_w))
+            if norm > self.args.max_update_norm:
+                return "update_too_large", None
         return None, weights
 
     def pump_events(self, seconds):
@@ -287,7 +383,9 @@ class Coordinator:
                        if wid not in rnd["accepted"] and wid not in rnd["failed"]
                        and wid in self.workers and self.workers[wid].alive]
             if not pending:
-                close_reason = "all_replied"
+                answered = set(rnd["accepted"]) | rnd["failed"]
+                # "workers_lost": nobody left to wait for because some invited workers died
+                close_reason = "all_replied" if answered >= set(rnd["invited"]) else "workers_lost"
                 break
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -306,10 +404,7 @@ class Coordinator:
         samples = sum(n for n, _, _ in accepted.values())
         if committed:
             # FedAvg: weights renormalized over the accepted updates only.
-            new_w = np.zeros(self.num_params, dtype=np.float64)
-            for n, w, _ in accepted.values():
-                new_w += (n / samples) * w
-            self.global_w = new_w.astype(np.float32)
+            self.global_w = fedavg([(n, w) for n, w, _ in accepted.values()])
             train_loss = sum(n * l for n, _, l in accepted.values()) / samples
             self.version += 1
             set_weights(self.model, self.global_w)
@@ -361,6 +456,15 @@ class Coordinator:
                 pass
 
     def run(self):
+        try:
+            return self._run()
+        finally:
+            if getattr(self, "srv", None) is not None:
+                self.srv.close()
+            self.rounds_file.close()
+            self.events_file.close()
+
+    def _run(self):
         a = self.args
         self.serve()
         fresh = self.version == 0 and self.round_id == 0
@@ -414,6 +518,9 @@ def parse_args(argv=None):
     p.add_argument("--resume", action="store_true", help="continue from checkpoint.pt in --out")
     p.add_argument("--crash-after-version", type=int, default=0,
                    help="fault injection: exit abruptly after committing this version")
+    p.add_argument("--max-update-norm", type=float, default=0.0,
+                   help="reject updates whose L2 distance from the global model exceeds this "
+                        "(finite but huge weights); 0 disables the check")
     return p.parse_args(argv)
 
 
@@ -421,6 +528,7 @@ def main():
     args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [coordinator] %(message)s",
                         datefmt="%H:%M:%S")
+    validate_args(args)
     torch.set_num_threads(args.threads)
     raise SystemExit(Coordinator(args).run())
 

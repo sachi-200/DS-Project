@@ -20,19 +20,29 @@ heartbeat-based failure detection and checkpoint/resume.
 | `prepare_data.py` | Downloads MNIST and writes `data/partitions/*.npz` (+ class counts `.json`) |
 | `run_experiment.py` | Launches coordinator + N workers locally for one experiment |
 | `experiments.sh` | The full experiment suite, then `plot_results.py` |
-| `plot_results.py` | Figures in `figures/` and `figures/summary.csv` |
-| `slurm/fl_job.sbatch` | Multi-node run on RCE with Slurm |
+| `experiments_extra.sh` | Non-IID crash, 4/6 workers, local epochs, extra seeds (also run by `experiments.sh`) |
+| `plot_results.py` | Figures in `figures/` and `figures/summary.csv` (+ `seeds.csv` when seed repeats exist) |
+| `slurm/fl_job.sbatch` | Multi-node run on RCE with Slurm (coordinator shares the first node) |
+| `slurm/fl_multinode.sbatch` | Multi-node run with the coordinator alone on the first node |
+| `tests/` | pytest suite: protocol, partitions, validation, FedAvg, end-to-end rounds over TCP |
+| `verify.py` | Re-checks every saved result (`cluster_data/`) for invariants |
 | `build_dashboard.py` | Bakes `cluster_data/` into `dashboard/data.js` |
 | `dashboard/` | Offline dashboard: open `dashboard/index.html` in a browser |
+| `cluster_data/` | The canonical results, figures and Slurm logs from the RCE cluster |
+
+`results/` and `figures/` are local output (ignored by git); copy finished cluster runs into
+`cluster_data/`.
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python3 prepare_data.py                 # MNIST + partitions for 5 workers
+python3 prepare_data.py --workers 4 5 6  # MNIST + partitions for 4, 5 and 6 workers
 python3 run_experiment.py --name fl_iid --partition data/partitions/iid_5.npz -- --rounds 10
 cat results/fl_iid/rounds.csv
-./experiments.sh                        # everything (~1 hour), then figures/
+./experiments.sh                        # everything (~2 hours), then figures/
+python3 -m pytest tests                 # unit + end-to-end tests (~30 s)
+python3 verify.py                       # invariants over the saved cluster results
 ```
 
 Running the processes by hand (for example on different machines):
@@ -52,15 +62,24 @@ Each attempt gets a fresh, strictly increasing `round_id`. The coordinator also 
    coordinator never reuses an id. Send `TRAIN` with the global model to every live
    worker and start the deadline timer.
 2. **Collect.** Each `UPDATE` is rejected (and logged in `events.jsonl`) if:
-   - the protocol version is wrong;
-   - the worker id doesn't match the connection;
-   - the `round_id` is old (`stale_round`) or for a round that already closed (`round_closed`);
-   - the worker wasn't invited;
-   - it is a second update from the same worker (`duplicate`);
-   - the sample count isn't a positive integer, the weights have the wrong size, or they
-     contain NaN or infinite values (`non_finite`).
-3. **Close.** The round closes when every invited worker that is still alive has replied,
-   or when the deadline passes.
+   - the protocol version is wrong (`bad_version`);
+   - the worker id doesn't match the connection (`worker_id_mismatch`);
+   - the `round_id` is old or not an integer (`stale_round`), from the future (`future_round`),
+     or for the current round after it already closed (`round_closed`);
+   - the worker wasn't invited to this round (`not_invited`);
+   - the worker already answered this round, well or badly (`duplicate`);
+   - the sample count isn't a positive integer (`bad_sample_count`) or differs from the count
+     the worker registered with (`sample_count_mismatch`), so a worker cannot inflate its
+     FedAvg weight;
+   - `train_loss` isn't a finite number (`bad_train_loss`);
+   - the weights have the wrong size (`bad_shape`) or contain NaN/inf (`non_finite`);
+   - with `--max-update-norm R`, the weights are further than R (L2) from the global model
+     (`update_too_large`; off by default).
+
+   Validation never raises on peer input, so a malformed message can only be rejected.
+3. **Close.** The round closes when every invited worker that is still alive has replied
+   (`all_replied`), when nobody is left to wait for because some invited workers died
+   (`workers_lost`), or when the deadline passes (`deadline`).
 4. **Decide.** With at least `--min-participation` valid updates, aggregate. Otherwise
    abort and retry with the same model. After `--max-attempts` consecutive aborts, stop.
 5. **Aggregate.** FedAvg over the accepted updates only:
@@ -69,8 +88,21 @@ Each attempt gets a fresh, strictly increasing `round_id`. The coordinator also 
 **Failure detection.** Workers send a heartbeat every second. A worker that is silent for
 `--heartbeat-timeout` seconds, or whose connection closes, is marked dead: the current
 round stops waiting for it and later rounds leave it out. A worker whose connection
-drops reconnects and registers again. If it already trained for the current round, it
-resends that update, which is accepted.
+drops reconnects and registers again. If the drop interrupted sending its update (a
+failed send, or the connection closing while it trained), it keeps the update and resends
+it after reconnecting; the coordinator accepts it if that round is still open and rejects
+it as stale otherwise.
+
+**Registration.** `REGISTER` must carry a non-negative integer id and a positive sample
+count. If another connection already holds the id and has been heard from within the
+heartbeat timeout (5 s when heartbeats are off), the newcomer gets `REJECT
+worker_id_in_use`, so two processes misconfigured with the same id cannot keep kicking
+each other off. A genuine reconnect gets in as soon as the old connection closes or goes
+silent. Workers retry refused registrations and give up after `--reconnect-timeout`.
+
+**Argument checks.** The coordinator refuses `--min-participation 0` (it would commit an
+empty round), non-positive timeouts, rounds or learning rate, and warns when
+`--min-participation` exceeds `--expected-workers`.
 
 **Coordinator recovery.** `checkpoint.pt` holds the global model, `round_id`, `version`
 and start time, and is written atomically. Start the coordinator with `--resume` and
@@ -88,9 +120,14 @@ decision-maker, so no consensus protocol is involved.
 | `--hang-at-round R` | silent but socket open; only heartbeats can detect it |
 | `--disconnect-at-round R` | drops the connection, reconnects, resends the update |
 | `--duplicate-at-round R` / `--stale-at-round R` / `--corrupt-at-round R` | sends a duplicate, a stale or a NaN update |
+| `--drop-late` | not a fault: stop training at the round deadline and skip the upload (saves bytes; off by default so late updates are visibly rejected) |
 
 The coordinator flag `--crash-after-version V` simulates a coordinator crash; with
 `run_experiment.py --restart-coordinator` it is restarted with `--resume`.
+
+`run_experiment.py --seed S` seeds the coordinator (model init) and every worker (batch
+order); `--worker-arg=FLAG` passes a flag to every worker. On Slurm, `WORKER_FAULTS="2:--crash-at-round=8 3:--slow=10"`
+gives per-worker flags to either sbatch script.
 
 ## Outputs per run (`results/<name>/`)
 
@@ -111,6 +148,25 @@ The coordinator flag `--crash-after-version V` simulates a coordinator crash; wi
 - Privacy: raw data never leaves a worker, but model updates can still leak information
   about it (for example through gradient inversion). FedAvg on its own is not a privacy
   guarantee.
+- 2 classes per worker with only 4 workers covers digits 0-7, which caps accuracy near 80%.
+  `prepare_data.py` now warns about this and also writes `classes3_4`, which covers all 10.
+
+## Limitations
+
+- **No authentication or encryption.** Anyone who can reach the port can register under
+  any free worker id and send updates; traffic is plain TCP. Fine on a private cluster
+  network, not on the open internet (would need TLS and per-worker credentials).
+- **Single coordinator.** It is a single point of failure. A crash loses at most the open
+  round: the checkpoint lets a restarted coordinator resume, and workers reconnect on their
+  own, but nothing takes over automatically while it is down.
+- **Not Byzantine-robust.** Validation catches malformed, stale, duplicate, non-finite and
+  (optionally) oversized updates, and sample counts are pinned to registration, but a
+  worker that sends plausible-looking poisoned weights is still averaged in. Robust
+  aggregation (median, trimmed mean, Krum) is out of scope.
+- **Sample counts are self-reported** at registration; the coordinator cannot check them
+  against the data it never sees.
+- A worker keeps training a round it can no longer win (unless `--drop-late`), and a
+  straggler slower than the deadline is late every round.
 - Possible extensions, not implemented: a Raft-replicated coordinator to remove the
   single point of failure, and gossip averaging between workers (decentralized FL).
 
@@ -130,6 +186,7 @@ participation, multi-node, **round replay**, **compare runs**, run explorer, met
 - The URL records the sheet and the selections, so a view can be shared as a link. Keys: `1`-`9`,`0` jump to a
   sheet, `[` and `]` step through them. The theme button cycles system / light / dark.
 
-To refresh it after new runs, copy `results/` and `figures/summary.csv` from the cluster into `cluster_data/` and
-run `python3 build_dashboard.py`. Checks: `python3 verify.py` (data), `node dashboard/tests/derive.test.js`
-(replay logic) and `dashboard/tests/selftest.html` (interactions, expect "all 25 checks passed").
+To refresh it after new runs, copy `results/` and `figures/` from the cluster into `cluster_data/` and
+run `python3 build_dashboard.py`. Checks: `python3 -m pytest tests` (code), `python3 verify.py` (data),
+`node dashboard/tests/derive.test.js` (replay logic) and `dashboard/tests/selftest.html` (interactions,
+expect "all 25 checks passed").
