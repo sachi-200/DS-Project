@@ -1,0 +1,39 @@
+11:04:37 [coordinator] listening on 127.0.0.1:35087
+11:04:37 [coordinator] waiting up to 60s for 5 workers
+11:04:37 [coordinator] worker 3 registered from 127.0.0.1:52022 (12000 samples)
+11:04:37 [coordinator] worker 1 registered from 127.0.0.1:52036 (12000 samples)
+11:04:37 [coordinator] worker 0 registered from 127.0.0.1:52052 (12000 samples)
+11:04:37 [coordinator] worker 2 registered from 127.0.0.1:52068 (12000 samples)
+11:04:42 [coordinator] worker 4 registered from 127.0.0.1:39950 (12000 samples)
+11:04:42 [coordinator] 5 workers registered
+11:04:43 [coordinator] round 1 (version 0): invited workers [0, 1, 2, 3, 4]
+11:05:01 [coordinator] round 1 committed -> version 1: 5/5 updates, acc=0.9824 loss=0.0535, 17.17s (all_replied)
+11:05:01 [coordinator] round 2 (version 1): invited workers [0, 1, 2, 3, 4]
+11:05:20 [coordinator] round 2 committed -> version 2: 5/5 updates, acc=0.9894 loss=0.0356, 18.12s (all_replied)
+11:05:20 [coordinator] round 3 (version 2): invited workers [0, 1, 2, 3, 4]
+11:05:39 [coordinator] round 3 committed -> version 3: 5/5 updates, acc=0.9910 loss=0.0313, 17.80s (all_replied)
+11:05:39 [coordinator] round 4 (version 3): invited workers [0, 1, 2, 3, 4]
+11:05:57 [coordinator] round 4 committed -> version 4: 5/5 updates, acc=0.9916 loss=0.0301, 17.01s (all_replied)
+11:05:57 [coordinator] round 5 (version 4): invited workers [0, 1, 2, 3, 4]
+11:06:15 [coordinator] round 5 committed -> version 5: 5/5 updates, acc=0.9917 loss=0.0298, 16.96s (all_replied)
+11:06:15 [coordinator] round 6 (version 5): invited workers [0, 1, 2, 3, 4]
+11:06:33 [coordinator] round 6 committed -> version 6: 5/5 updates, acc=0.9924 loss=0.0288, 16.95s (all_replied)
+11:06:33 [coordinator] round 7 (version 6): invited workers [0, 1, 2, 3, 4]
+11:06:52 [coordinator] round 7 committed -> version 7: 5/5 updates, acc=0.9922 loss=0.0294, 18.21s (all_replied)
+11:06:52 [coordinator] round 8 (version 7): invited workers [0, 1, 2, 3, 4]
+11:07:10 [coordinator] round 8 committed -> version 8: 5/5 updates, acc=0.9920 loss=0.0293, 17.04s (all_replied)
+11:07:10 [coordinator] round 9 (version 8): invited workers [0, 1, 2, 3, 4]
+11:07:29 [coordinator] round 9 committed -> version 9: 5/5 updates, acc=0.9927 loss=0.0299, 17.95s (all_replied)
+11:07:29 [coordinator] round 10 (version 9): invited workers [0, 1, 2, 3, 4]
+11:07:47 [coordinator] round 10 committed -> version 10: 5/5 updates, acc=0.9925 loss=0.0303, 16.98s (all_replied)
+11:07:47 [coordinator] round 11 (version 10): invited workers [0, 1, 2, 3, 4]
+11:08:04 [coordinator] round 11 committed -> version 11: 5/5 updates, acc=0.9930 loss=0.0294, 16.77s (all_replied)
+11:08:04 [coordinator] round 12 (version 11): invited workers [0, 1, 2, 3, 4]
+11:08:22 [coordinator] round 12 committed -> version 12: 5/5 updates, acc=0.9928 loss=0.0300, 16.77s (all_replied)
+11:08:22 [coordinator] round 13 (version 12): invited workers [0, 1, 2, 3, 4]
+11:08:41 [coordinator] round 13 committed -> version 13: 5/5 updates, acc=0.9929 loss=0.0299, 17.82s (all_replied)
+11:08:41 [coordinator] round 14 (version 13): invited workers [0, 1, 2, 3, 4]
+11:09:00 [coordinator] round 14 committed -> version 14: 5/5 updates, acc=0.9926 loss=0.0302, 18.06s (all_replied)
+11:09:00 [coordinator] round 15 (version 14): invited workers [0, 1, 2, 3, 4]
+11:09:17 [coordinator] round 15 committed -> version 15: 5/5 updates, acc=0.9921 loss=0.0309, 17.00s (all_replied)
+11:09:17 [coordinator] training finished: 15 committed versions in 15 rounds

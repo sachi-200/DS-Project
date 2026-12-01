@@ -182,8 +182,8 @@ def plot_bytes(runs, results, path):
     if summary.exists():
         raw = json.loads(summary.read_text())["raw_data_bytes"] * mb
         a2.axvline(raw, color=INK_2, lw=1, ls="--")
-        a2.annotate(f"Centralized: upload raw data once ({raw:.0f} MB)", (raw, 0.81), xytext=(4, 0),
-                    textcoords="offset points", fontsize=8, color=INK_2)
+        a2.annotate(f"Centralized: upload\nraw data once ({raw:.0f} MB)", (raw, 0.90), xytext=(-4, 0),
+                    textcoords="offset points", fontsize=8, color=INK_2, ha="right", va="center")
     a2.set_ylim(0.8, 1.0)
     a2.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
     a2.set_xlabel("Cumulative MB exchanged by the coordinator")

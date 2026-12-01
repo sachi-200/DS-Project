@@ -374,15 +374,74 @@
   // =========================================================================
   const RUNS_NAMES = Object.keys(D.runs);
   const LABEL = { fl_iid: "FL · IID", fl_dirichlet: "FL · Dirichlet 0.3", fl_mixed: "FL · mixed", fl_classes2: "FL · 2 classes/worker",
-    fl_straggler_wait: "straggler · wait 60 s", fl_straggler_timeout: "straggler · timeout 12 s", fl_worker_crash: "worker crash", fl_worker_hang: "worker hang (heartbeats)",
-    fl_worker_hang_nohb: "worker hang (no heartbeats)", fl_coord_restart: "coordinator restart", fl_bad_messages: "bad messages", fl_quorum_lost: "quorum lost",
-    fl_minpart_2: "min participation = 2", fl_minpart_4: "min participation = 4", fl_minpart_5: "min participation = 5", mn_iid_4w_118401: "multi-node · IID (118401)", mn_iid_4w_133035: "multi-node · IID repeat (133035)", mn_classes2_4w: "multi-node · 2 classes/worker", mn_crash_4w: "multi-node · worker crash", mn_mixed_4w: "multi-node · mixed", centralized: "centralized" };
+    fl_straggler_wait: "straggler · wait (60 s deadline)", fl_straggler_timeout: "straggler · drop it (12 s deadline)", fl_worker_crash: "worker crash", fl_worker_hang: "worker hang (heartbeats on)",
+    fl_worker_hang_nohb: "worker hang (heartbeats off)", fl_coord_restart: "coordinator crash + restart", fl_bad_messages: "bad / duplicate / stale updates", fl_quorum_lost: "3 of 5 workers crash (too few left)",
+    fl_minpart_2: "min participation = 2", fl_minpart_4: "min participation = 4", fl_minpart_5: "min participation = 5",
+    fl_classes2_crash: "2 classes/worker + crash", fl_mixed_crash: "mixed + crash",
+    fl_iid_4w: "IID · 4 workers", fl_iid_6w: "IID · 6 workers", fl_classes3_4w: "3 classes/worker · 4 workers",
+    fl_iid_e2: "IID · 2 local epochs", fl_iid_e5: "IID · 5 local epochs",
+    fl_iid_s1: "IID · seed 1", fl_iid_s2: "IID · seed 2", fl_classes2_s1: "2 classes/worker · seed 1", fl_classes2_s2: "2 classes/worker · seed 2",
+    mn_iid_4w_118401: "multi-node · IID (job 118401)", mn_iid_4w_133035: "multi-node · IID repeat (job 133035)", mn_classes2_4w: "multi-node · 2 classes/worker", mn_crash_4w: "multi-node · worker crash", mn_mixed_4w: "multi-node · mixed", centralized: "centralized" };
   const nm = (n) => LABEL[n] || n;
+  // One sentence per run, for someone opening the dashboard for the first time.
+  const DESC = {
+    centralized: "Baseline: the same CNN trained on all 60,000 images in one process, 30 epochs.",
+    fl_iid: "5 workers, each with a random 1/5 of the data (all ten digits). The reference FL run: 30 rounds, no faults.",
+    fl_dirichlet: "5 workers with skewed, unequal shards (Dirichlet α = 0.3): each worker has a few digits a lot and others rarely.",
+    fl_mixed: "3 workers with large IID shards plus 2 small workers that each hold only two digits.",
+    fl_classes2: "The extreme non-IID case: each of the 5 workers holds exactly two digits (0-1, 2-3, 4-5, 6-7, 8-9).",
+    fl_straggler_wait: "Worker 4 is 10 s slower every round; the 60 s deadline means every round waits for it.",
+    fl_straggler_timeout: "Same slow worker 4, but with a 12 s deadline: rounds close without it and its late update is rejected.",
+    fl_worker_crash: "Worker 2's process exits at round 8; training continues with the other four.",
+    fl_worker_hang: "Worker 2 freezes at round 8 but keeps its connection open; heartbeats (3 s timeout) detect it.",
+    fl_worker_hang_nohb: "The same freeze with heartbeats switched off, so the coordinator cannot tell and waits out every deadline.",
+    fl_coord_restart: "The coordinator itself crashes after round 8 and is restarted from its checkpoint; workers reconnect.",
+    fl_bad_messages: "Workers send a duplicate (r3), an old-round (r4) and a NaN (r5) update, one disconnects and resends (r6), one crashes (r10).",
+    fl_quorum_lost: "3 of 5 workers crash at round 5 with min participation 3: rounds abort and the coordinator stops cleanly.",
+    fl_minpart_2: "Workers 3 and 4 are slow on half the rounds (12 s deadline); a round needs only 2 updates to commit.",
+    fl_minpart_4: "Same random stragglers; a round needs 4 on-time updates to commit, otherwise it is retried.",
+    fl_minpart_5: "Same random stragglers; a round needs all 5 updates, so many attempts abort.",
+    fl_classes2_crash: "2 classes per worker, and worker 2 (the only one with digits 4 and 5) crashes at round 8.",
+    fl_mixed_crash: "Mixed split, and skewed worker 4 crashes at round 8; its digits are also held by the IID workers.",
+    fl_iid_4w: "IID with 4 workers instead of 5 (larger shards, fewer models to send).",
+    fl_iid_6w: "IID with 6 workers instead of 5 (smaller shards, more models to send).",
+    fl_classes3_4w: "4 workers with 3 digits each, which covers all ten digits (the 4-worker 2-classes split misses 8 and 9).",
+    fl_iid_e2: "IID, but each worker trains 2 epochs per round instead of 1 (more computation, fewer rounds).",
+    fl_iid_e5: "IID, but each worker trains 5 epochs per round instead of 1.",
+    fl_iid_s1: "FL · IID repeated with random seed 1 (different initial model and batch order).",
+    fl_iid_s2: "FL · IID repeated with random seed 2.",
+    fl_classes2_s1: "FL · 2 classes/worker repeated with random seed 1.",
+    fl_classes2_s2: "FL · 2 classes/worker repeated with random seed 2.",
+    mn_iid_4w_118401: "Multi-node: coordinator on its own node, 4 IID workers on 4 other nodes, over the cluster network.",
+    mn_iid_4w_133035: "The multi-node IID run repeated in a second Slurm job, to check reproducibility.",
+    mn_classes2_4w: "Multi-node, 4 workers with 2 digits each; digits 8 and 9 are on no worker, so accuracy is capped near 80%.",
+    mn_crash_4w: "Multi-node IID run where worker 2 crashes at round 8.",
+    mn_mixed_4w: "Multi-node mixed split: 2 large IID workers and 2 small skewed ones.",
+  };
+  const desc = (n) => DESC[n] || "";
+  const RUN_GROUPS = [
+    ["Data splits (5 workers)", ["fl_iid", "fl_dirichlet", "fl_mixed", "fl_classes2"]],
+    ["Stragglers", ["fl_straggler_wait", "fl_straggler_timeout"]],
+    ["Failures (IID data)", ["fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart", "fl_bad_messages", "fl_quorum_lost"]],
+    ["Failures (non-IID data)", ["fl_classes2_crash", "fl_mixed_crash"]],
+    ["Minimum participation", ["fl_minpart_2", "fl_minpart_4", "fl_minpart_5"]],
+    ["Number of workers", ["fl_iid_4w", "fl_iid_6w", "fl_classes3_4w"]],
+    ["Local epochs", ["fl_iid_e2", "fl_iid_e5"]],
+    ["Seeds (repeats)", ["fl_iid_s1", "fl_iid_s2", "fl_classes2_s1", "fl_classes2_s2"]],
+    ["Multi-node (RCE)", ["mn_iid_4w_118401", "mn_iid_4w_133035", "mn_classes2_4w", "mn_crash_4w", "mn_mixed_4w"]],
+  ].map(([g, ns]) => [g, ns.filter((n) => D.runs[n])]).filter(([, ns]) => ns.length);
+  { const seen = new Set(RUN_GROUPS.flatMap(([, ns]) => ns)), rest = Object.keys(D.runs).filter((n) => !seen.has(n)); if (rest.length) RUN_GROUPS.push(["Other", rest]); }
+  function runSelect(current, onchange, filter) {
+    return h("select", { onchange(e) { onchange(e.target.value); } }, RUN_GROUPS.map(([g, ns]) => {
+      const list = filter ? ns.filter(filter) : ns;
+      return list.length ? h("optgroup", { label: g }, list.map((n) => h("option", { value: n, selected: n === current, title: desc(n) }, nm(n)))) : null;
+    }));
+  }
   let STATE = { target: 0.97, tab: "overview", part: "iid", pn: 5, fail: "fl_worker_crash", xmode: "round", xmodeCmp: "round", run: "fl_iid", logf: "coordinator.log", bytesRun: "fl_iid", cmpAxis: "round" };
 
   const TABS = [
     ["overview", "Overview", "I"], ["central", "Centralized vs FL", "II"], ["data", "Data splits", "III"], ["comm", "Communication", "IV"],
-    ["strag", "Stragglers", "V"], ["fail", "Failures", "VI"], ["minp", "Participation", "VII"], ["multi", "Multi-node", "VIII"], ["explore", "Run explorer", "IX"], ["notes", "Method & limits", "X"],
+    ["strag", "Stragglers", "V"], ["fail", "Failures", "VI"], ["minp", "Participation", "VII"], ["multi", "Multi-node", "VIII"], ["extra", "More experiments"], ["explore", "Run explorer", "IX"], ["notes", "Method & limits", "X"],
   ];
 
   function overview() {
@@ -391,7 +450,7 @@
     const flAcc = committed(fl).slice(-1)[0].test_acc;
     const tFl = timeTo(curve(fl), STATE.target), tCe = timeTo(cenRows(), STATE.target);
     const raw = D.centralized.summary.raw_data_bytes;
-    const v = h("div", {}, sec("overview", "Overview", `${RUNS_NAMES.length + 1} runs of one coordinator and four to five workers training a small CNN on MNIST. Everything below was recorded on the RCE cluster; hover any mark for the exact numbers, or flip a card to its table.`));
+    const v = h("div", {}, sec("overview", "Overview", `${RUNS_NAMES.length + 1} runs of one coordinator and four to six workers training a small CNN on MNIST. Everything below was recorded on the RCE cluster; hover any mark for the exact numbers, or flip a card to its table. Every run picker groups the runs by experiment, and the text under it says what the selected run did.`));
     v.append(h("div", { class: "controls" }, h("label", {}, "target accuracy ", h("input", { type: "range", min: 0.9, max: 0.995, step: 0.005, value: STATE.target, oninput(e) { STATE.target = +e.target.value; render(); } }), h("b", {}, (STATE.target * 100).toFixed(1) + "%"))));
     v.append(h("div", { class: "grid g4" },
       tile("Centralized accuracy", fmtPct(last.test_acc), `${cen.length - 1} epochs, ${fmtS(last.elapsed_s)} on one core`, slot(4)),
@@ -447,8 +506,12 @@
 
   function dataTab() {
     const v = h("div", {}, sec("data", "Data distribution", "Class counts per worker, straight from the partition files. IID workers all see every digit; the Dirichlet and 2-class splits give some workers a handful of digits."));
-    const names = ["iid", "dirichlet0.3", "mixed", "classes2"], nice = { iid: "IID", "dirichlet0.3": "Dirichlet α=0.3", mixed: "mixed", classes2: "2 classes per worker" };
-    v.append(h("div", { class: "controls" }, "split", seg(names.map((k) => [k, nice[k]]), STATE.part, (k) => { STATE.part = k; render(); }), "workers", seg([[4, "4"], [5, "5"]], STATE.pn, (k) => { STATE.pn = k; render(); })));
+    const names = ["iid", "dirichlet0.3", "mixed", "classes2", "classes3"], nice = { iid: "IID", "dirichlet0.3": "Dirichlet α=0.3", mixed: "mixed", classes2: "2 classes per worker", classes3: "3 classes per worker" };
+    const avail = names.filter((k) => [4, 5, 6].some((n) => D.partitions[`${k}_${n}`]));
+    if (!D.partitions[`${STATE.part}_${STATE.pn}`]) { const n = [5, 4, 6].find((x) => D.partitions[`${STATE.part}_${x}`]); if (n) STATE.pn = n; else { STATE.part = "iid"; STATE.pn = 5; } }
+    const counts = [4, 5, 6].filter((n) => D.partitions[`${STATE.part}_${n}`]);
+    v.append(h("div", { class: "controls" }, "split", seg(avail.map((k) => [k, nice[k]]), STATE.part, (k) => { STATE.part = k; render(); }), "workers", seg(counts.map((n) => [n, String(n)]), STATE.pn, (k) => { STATE.pn = k; render(); })));
+    if (STATE.part === "classes2" && STATE.pn === 4) v.append(h("p", { class: "note" }, h("b", {}, "Watch out: "), "4 workers × 2 digits only covers digits 0-7, so no model trained on this split can recognise 8 or 9. The 3-classes split fixes that for 4 workers."));
     const P = D.partitions[`${STATE.part}_${STATE.pn}`];
     v.append(card(`${nice[STATE.part]} · ${STATE.pn} workers`, "rows are workers, columns are digits; darker = more samples · hover for counts", (b) => {
       const max = Math.max(...P.class_counts.flat()), g = h("div", { class: "heat", style: `grid-template-columns: 120px repeat(10, 1fr)` });
@@ -483,7 +546,9 @@
     const names = RUNS_NAMES.filter((n) => !n.startsWith("mn_"));
     v.append(card("Total traffic per run", "everything sent and received by the coordinator, aborted attempts included", (b) => hbars(b, names.map((n, i) => ({ label: nm(n), value: totalBytes(RUN(n)), color: slot(2) })).sort((a, b2) => b2.value - a.value), fmtMB, { col: "total" })));
     v.append(h("div", { style: "height:16px" }));
-    v.append(h("div", { class: "controls" }, h("label", {}, "run ", h("select", { onchange(e) { STATE.bytesRun = e.target.value; render(); } }, RUNS_NAMES.map((n) => h("option", { value: n, selected: n === STATE.bytesRun }, nm(n)))))));
+    if (!RUN(STATE.bytesRun)) STATE.bytesRun = "fl_iid";
+    v.append(h("div", { class: "controls" }, h("label", {}, "run ", runSelect(STATE.bytesRun, (n) => { STATE.bytesRun = n; render(); }))));
+    v.append(h("p", { class: "lede" }, desc(STATE.bytesRun)));
     const run = RUN(STATE.bytesRun);
     v.append(h("div", { class: "grid g2" },
       card("Bytes per round attempt", "aborted attempts still cost bandwidth", (b) => bytesStack(b, run)),
@@ -513,8 +578,12 @@
     return v;
   }
 
-  const FAILS = ["fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart", "fl_bad_messages", "fl_quorum_lost"];
+  const FAILS = ["fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart", "fl_bad_messages", "fl_quorum_lost", "fl_classes2_crash", "fl_mixed_crash"].filter((n) => D.runs[n]);
+  // the fault-free run each scenario is compared with
+  const FAIL_BASE = { fl_classes2_crash: "fl_classes2", fl_mixed_crash: "fl_mixed" };
   const FAIL_NOTE = {
+    fl_classes2_crash: "Each worker holds two digits, and worker 2, the only one with digits 4 and 5, crashes at round 8. The protocol copes (later rounds commit with four workers), but the model can no longer learn 4 and 5: accuracy drops from about 90% to 78% and stays there. Compared with the same split without a crash.",
+    fl_mixed_crash: "Mixed split; skewed worker 4 crashes at round 8. Its digits are also held by the three IID workers, so accuracy is unaffected. Compared with the same split without a crash.",
     fl_worker_crash: "Worker 2 exits at round 8. Its socket closes, the coordinator notices at once and carries on with four workers.",
     fl_worker_hang: "Worker 2 goes silent with its socket open at round 8. Heartbeats expose it within the 3 s timeout, so later rounds exclude it.",
     fl_worker_hang_nohb: "Same hang, but failure detection is off. Every later round waits out the full 30 s deadline before closing.",
@@ -524,15 +593,16 @@
   };
   function fail() {
     const v = h("div", {}, sec("fail", "Failures", "One scenario at a time. The bars show how many workers answered each attempt, the line charts show what that did to accuracy and to the clock."));
-    v.append(h("div", { class: "controls" }, h("label", {}, "scenario ", h("select", { onchange(e) { STATE.fail = e.target.value; render(); } }, FAILS.map((n) => h("option", { value: n, selected: n === STATE.fail }, nm(n)))))));
-    const run = RUN(STATE.fail), base = RUN("fl_iid");
+    if (!FAILS.includes(STATE.fail)) STATE.fail = "fl_worker_crash";
+    v.append(h("div", { class: "controls" }, h("label", {}, "scenario ", runSelect(STATE.fail, (n) => { STATE.fail = n; render(); }, (n) => FAILS.includes(n)))));
+    const baseName = FAIL_BASE[STATE.fail] || "fl_iid", run = RUN(STATE.fail), base = RUN(baseName);
     v.append(h("p", { class: "lede" }, FAIL_NOTE[STATE.fail]));
     v.append(h("div", { class: "grid g2" },
       card("Participation per attempt", "hatched bars are aborted attempts", (b) => attemptBars(b, run)),
-      card("Round duration", "all attempts, aborted ones included · dashed line = injected fault round", (b) => lineChart(b, { series: [{ name: nm(STATE.fail), color: slot(1), run: STATE.fail, pts: run.rows.filter((r) => r.status !== "init").map((r) => ({ x: r.round_id, y: r.round_time_s, att: r.round_id, meta: r.status })) }, { name: "no fault", color: slot(0), run: "fl_iid", pts: base.rows.filter((r) => r.status !== "init").slice(0, run.rows.length).map((r) => ({ x: r.round_id, y: r.round_time_s, att: r.round_id })) }], xLabel: "attempt", yLabel: "seconds", zeroY: true, marks: worldFaults(run), yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" }))));
+      card("Round duration", "all attempts, aborted ones included · dashed line = injected fault round", (b) => lineChart(b, { series: [{ name: nm(STATE.fail), color: slot(1), run: STATE.fail, pts: run.rows.filter((r) => r.status !== "init").map((r) => ({ x: r.round_id, y: r.round_time_s, att: r.round_id, meta: r.status })) }, { name: "no fault", color: slot(0), run: baseName, pts: base.rows.filter((r) => r.status !== "init").slice(0, run.rows.length).map((r) => ({ x: r.round_id, y: r.round_time_s, att: r.round_id })) }], xLabel: "attempt", yLabel: "seconds", zeroY: true, marks: worldFaults(run), yFmt: (x) => x.toFixed(0), tipFmt: (x) => x.toFixed(1) + " s" }))));
     v.append(h("div", { style: "height:16px" }));
     v.append(h("div", { class: "grid g2" },
-      card("Accuracy against time", "how the run compares with the fault-free baseline", (b) => lineChart(b, { series: [accSeries(nm(STATE.fail), slot(1), run, "time"), accSeries("no fault", slot(0), base, "time")], xLabel: "elapsed (s)", yLabel: "test accuracy", yDomain: [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis })),
+      card("Accuracy against time", `compared with the fault-free run (${nm(baseName)})`, (b) => lineChart(b, { series: [accSeries(nm(STATE.fail), slot(1), run, "time"), accSeries("no fault", slot(0), base, "time")], xLabel: "elapsed (s)", yLabel: "test accuracy", yDomain: baseName === "fl_classes2" ? [0.5, 1] : [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis })),
       card("Event log", "rejections, deaths and crashes recorded by the coordinator", (b) => {
         const ev = run.events.filter((e) => ["reject", "worker_dead", "simulated_crash", "stop", "start"].includes(e.event) || (e.event === "register" && e.reconnect));
         const box = h("div", { class: "evt" });
@@ -616,9 +686,68 @@
     return v;
   }
 
+  // ---------- follow-up experiments (experiments_extra.sh) ----------
+  const attemptsOf = (r) => r.rows.filter((q) => q.status !== "init");
+  const accAt = (r, v) => { const q = committed(r).find((x) => x.version === v); return q ? q.test_acc : null; };
+  const firstAt = (r, target) => { let mb = 0; for (const q of r.rows) { mb += (q.bytes_sent || 0) + (q.bytes_recv || 0); if (q.status === "committed" && q.test_acc >= target) return { round: q.version, mb: mb / 1e6, t: q.elapsed_s }; } return null; };
+  function extra() {
+    const has = (...ns) => ns.every((n) => D.runs[n]);
+    const v = h("div", {}, sec("extra", "More experiments", "Four follow-up questions, run after the main suite on one RCE node with the same settings: what a worker crash costs when the data is non-IID, whether 4, 5 or 6 workers changes anything, what more local training per round buys, and how much results move between random seeds."));
+    if (!has("fl_classes2_crash", "fl_iid_4w", "fl_iid_e2", "fl_iid_s1")) { v.append(h("p", { class: "note" }, "These runs are not in cluster_data/ yet. Run experiments_extra.sh, copy the results in and rebuild with build_dashboard.py.")); return v; }
+
+    // 1. crashes under non-IID data
+    v.append(h("h3", { class: "subhead" }, "1 · A crash under non-IID data"));
+    v.append(h("p", { class: "lede" }, "The crash runs on the Failures sheet use IID data, where every worker holds every digit, so losing one barely matters. Here the same crash at round 8 hits two non-IID splits."));
+    const crashSet = [["fl_classes2", "2 classes/worker, no crash", 4, false], ["fl_classes2_crash", "2 classes/worker, W2 crashes", 1, false], ["fl_mixed", "mixed, no crash", 0, true], ["fl_mixed_crash", "mixed, W4 crashes", 2, true]];
+    v.append(h("div", { class: "grid g2" },
+      card("Accuracy per round", "dashed line = the crash at round 8", (b) => lineChart(b, { series: crashSet.map(([n, lab, c, d]) => ({ ...accSeries(lab, slot(c), RUN(n), "round"), dash: d })), xLabel: "round", yLabel: "test accuracy", yDomain: [0.5, 1], marks: [{ x: 8, label: "crash" }], ...pctAxis })),
+      card("Final accuracy", "after 30 rounds", (b) => hbars(b, crashSet.map(([n, lab, c]) => ({ label: lab, value: committed(RUN(n)).slice(-1)[0].test_acc, color: slot(c) })), fmtPct, { max: 1, col: "final accuracy" }))));
+    v.append(h("p", { class: "note" }, h("b", {}, "Why: "), "worker 2 is the only worker with digits 4 and 5. Once it is gone, no remaining worker can teach the model those digits, so accuracy falls to about 78% (two of ten digits lost) and stays there, although every round still commits. In the mixed split the crashed worker's digits are also on the IID workers, so nothing changes. Surviving a crash at the protocol level is not the same as surviving it at the model level."));
+
+    // 2. number of workers
+    v.append(h("h3", { class: "subhead" }, "2 · Number of workers (4, 5, 6)"));
+    const W = [["fl_iid_4w", 4, 2], ["fl_iid", 5, 0], ["fl_iid_6w", 6, 3]];
+    v.append(card("IID with 4, 5 and 6 workers", "bytes per round grow by one model down and one up per worker; accuracy does not change", () => {
+      const rows = W.map(([n, w]) => { const r = RUN(n), a = attemptsOf(r); return [w, fmtPct(accAt(r, 1)), fmtPct(committed(r).slice(-1)[0].test_acc), fmtS(a.reduce((s2, q) => s2 + q.round_time_s, 0) / a.length), (totalBytes(r) / a.length / 1e6).toFixed(2) + " MB"]; });
+      return { custom: table(["workers", "accuracy after round 1", "final accuracy (30 rounds)", "mean round time", "traffic per round"], rows) };
+    }, { noTable: true }));
+    v.append(h("div", { style: "height:16px" }));
+    v.append(h("div", { class: "grid g2" },
+      card("Accuracy per round", "zoomed to 95-100%", (b) => lineChart(b, { series: W.map(([n, w, c]) => accSeries(w + " workers", slot(c), RUN(n), "round")), xLabel: "round", yLabel: "test accuracy", yDomain: [0.95, 1], ...pctAxis })),
+      card("Covering every digit with 4 workers", "3 digits per worker reaches all ten; 2 per worker never sees 8 or 9 (multi-node run)", (b) => lineChart(b, { series: [accSeries("3 classes/worker", slot(0), RUN("fl_classes3_4w"), "round"), ...(D.runs.mn_classes2_4w ? [accSeries("2 classes/worker", slot(1), RUN("mn_classes2_4w"), "round")] : []), { name: "ceiling for 2 classes", color: css("--ink-3"), dash: true, pts: [{ x: 0, y: 0.8017 }, { x: 30, y: 0.8017 }] }], xLabel: "round", yLabel: "test accuracy", yDomain: [0, 1], ...pctAxis }))));
+    v.append(h("p", { class: "note" }, h("b", {}, "Reading it: "), "with more workers each shard is smaller, so the first round is a little worse and each round is a little shorter; after a few rounds the curves are indistinguishable. The 5-worker run was made in an earlier job, so compare its round time with care."));
+
+    // 3. local epochs
+    v.append(h("h3", { class: "subhead" }, "3 · Local epochs: more computation, less communication"));
+    const E = [["fl_iid", "1 local epoch", 0], ["fl_iid_e2", "2 local epochs", 2], ["fl_iid_e5", "5 local epochs", 1]];
+    v.append(h("div", { class: "grid g2" },
+      card("Accuracy against megabytes sent", "each round costs the same bytes; more local work makes each round count for more", (b) => lineChart(b, { series: E.map(([n, lab, c]) => { let mb = 0; const pts = []; RUN(n).rows.forEach((q) => { mb += (q.bytes_sent || 0) + (q.bytes_recv || 0); if (q.test_acc != null && q.status !== "init") pts.push({ x: mb / 1e6, y: q.test_acc, att: q.round_id }); }); return { name: lab, color: slot(c), run: n, pts }; }), xLabel: "cumulative MB", yLabel: "test accuracy", yDomain: [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis })),
+      card("Accuracy against time", "but each round takes longer", (b) => lineChart(b, { series: E.map(([n, lab, c]) => accSeries(lab, slot(c), RUN(n), "time")), xLabel: "elapsed (s)", yLabel: "test accuracy", yDomain: [0.95, 1], xFmt: (x) => x.toFixed(0), ...pctAxis }))));
+    v.append(h("div", { style: "height:16px" }));
+    v.append(card("Cost of reaching 99%", "15 rounds each (1 epoch: first 15 of 30)", () => {
+      const rows = E.map(([n, lab]) => { const r = RUN(n), f = firstAt(r, 0.99), a = attemptsOf(r); return [lab, fmtPct(accAt(r, 1)), f ? f.round : "never", f ? f.mb.toFixed(1) + " MB" : "n/a", f ? fmtS(f.t) : "n/a", fmtS(a.reduce((s2, q) => s2 + q.round_time_s, 0) / a.length), fmtPct(accAt(r, 15))]; });
+      return { custom: table(["local epochs", "after round 1", "rounds to 99%", "MB to 99%", "time to 99%", "time per round", "after 15 rounds"], rows) };
+    }, { noTable: true }));
+    v.append(h("p", { class: "note" }, h("b", {}, "Trade-off: "), "5 local epochs reach 99% with a third of the traffic of 1 epoch, in about the same wall-clock time. That pays off when the network is the bottleneck. With non-IID data, more local epochs let each worker drift further towards its own digits; that combination was not tested."));
+
+    // 4. seeds
+    v.append(h("h3", { class: "subhead" }, "4 · Run-to-run variation (seeds 0, 1, 2)"));
+    const SEEDS = [["fl_iid", "fl_iid_s1", "fl_iid_s2", "IID", [0, 2, 3]], ["fl_classes2", "fl_classes2_s1", "fl_classes2_s2", "2 classes/worker", [4, 1, 1]]];
+    v.append(h("div", { class: "grid g2" },
+      card("Every seed, every round", "solid = seed 0 (the run used everywhere else)", (b) => lineChart(b, { series: SEEDS.flatMap(([a, b1, c, lab, col]) => [a, b1, c].map((n, i) => ({ ...accSeries(`${lab} · seed ${i}`, slot(col[0] === 0 ? 0 : 4), RUN(n), "round"), dash: i > 0 }))), xLabel: "round", yLabel: "test accuracy", yDomain: [0.8, 1], labels: false, ...pctAxis })),
+      card("Final accuracy over three seeds", "mean ± standard deviation", () => {
+        const rows = SEEDS.map(([a, b1, c, lab]) => { const f = [a, b1, c].map((n) => committed(RUN(n)).slice(-1)[0].test_acc), mean = f.reduce((x, y) => x + y) / 3, sd = Math.sqrt(f.reduce((x, y) => x + (y - mean) ** 2, 0) / 2); return [lab, ...f.map(fmtPct), `${(mean * 100).toFixed(2)}% ± ${(sd * 100).toFixed(2)}`]; });
+        return { custom: table(["split", "seed 0", "seed 1", "seed 2", "mean ± std. dev."], rows) };
+      }, { noTable: true })));
+    v.append(h("p", { class: "note" }, h("b", {}, "What it means: "), "on IID data the seed moves final accuracy by about 0.1 points, so gaps that small elsewhere on this dashboard (FL vs centralized, the straggler deadline) are noise. Non-IID training is far less stable: five times the spread, and single rounds can differ by several points."));
+    return v;
+  }
+
   function explore() {
     const v = h("div", {}, sec("explore", "Run explorer", "Pick any run to see its exact configuration, every round, the coordinator's event stream and the raw process logs."));
-    v.append(h("div", { class: "controls" }, h("label", {}, "run ", h("select", { onchange(e) { STATE.run = e.target.value; STATE.logf = "coordinator.log"; render(); } }, RUNS_NAMES.map((n) => h("option", { value: n, selected: n === STATE.run }, n)))), nm(STATE.run)));
+    if (!RUN(STATE.run)) STATE.run = "fl_iid";
+    v.append(h("div", { class: "controls" }, h("label", {}, "run ", runSelect(STATE.run, (n) => { STATE.run = n; STATE.logf = "coordinator.log"; render(); })), h("span", { class: "note", style: "margin:0" }, "folder: results/" + STATE.run)));
+    v.append(h("p", { class: "lede" }, desc(STATE.run)));
     const r = RUN(STATE.run), L = r.launcher || {};
     v.append(card("Configuration", "launcher.json, or the Slurm settings for the multi-node run", (b) => {
       const cfg = r.launcher && Object.keys(r.launcher).length ? L : { note: "multi-node run: 1 coordinator node + 4 worker nodes, partition iid_4", slurm_job: 118401 };
@@ -659,7 +788,7 @@
     v.append(h("div", { style: "height:16px" }));
     v.append(h("div", { class: "grid g2" },
       h("section", { class: "card" }, h("h3", {}, "Limitations"), h("ul", { class: "lede" },
-        h("li", {}, "Single seed per experiment, so small accuracy gaps (a few hundredths of a percent) are within noise."),
+        h("li", {}, "Three seeds for IID (99.24% ± 0.11) and 2 classes/worker (95.27% ± 0.50); every other experiment ran once, so gaps of about 0.1 points between IID-like runs are within noise."),
         h("li", {}, "Multi-node runs use four workers (the single-node suite used five) and cover one failure case, a worker crash; stragglers, hangs and coordinator restarts were tested on a single node only."),
         h("li", {}, "The 4-worker 2-classes split covers only digits 0 to 7, so its accuracy is capped at 80.2%; compare it with the 5-worker split only with that in mind."),
         h("li", {}, "The coordinator is a single point of failure. It recovers from a checkpoint but is not replicated."),
@@ -668,7 +797,7 @@
     return v;
   }
 
-  const VIEWS = { overview, central, data: dataTab, comm, strag, fail, minp, multi, explore, notes };
+  const VIEWS = { overview, central, data: dataTab, comm, strag, fail, minp, multi, extra, explore, notes };
   const DEFAULTS = { ...STATE, mn: "mn_iid_4w_118401", rpRun: "fl_worker_crash", rpAtt: 1, cmpMetric: "acc_round", cmpZoom: "top", cmp: ["fl_iid", "fl_dirichlet", "fl_classes2", "centralized"] };
   Object.assign(STATE, { rpRun: DEFAULTS.rpRun, rpAtt: DEFAULTS.rpAtt, cmpMetric: DEFAULTS.cmpMetric, cmpZoom: DEFAULTS.cmpZoom, cmp: DEFAULTS.cmp.slice() });
   const PERSIST = ["target", "part", "pn", "fail", "run", "bytesRun", "cmpAxis", "mn", "rpRun", "rpAtt", "cmpMetric", "cmpZoom"];
@@ -752,6 +881,6 @@
   }
   const FLAPI = { D, h, s, css, slot, esc, fmtPct, fmtMB, fmtS, niceTicks, card, lineChart, hbars, table, tile, sec, legend, seg, showTip, hideTip,
     RUN, RUNS_NAMES, curve, committed, totalBytes, aborted, rejectedN, timeTo, cenRows, nm, LABEL, STATE, DEFAULTS, render, go, registerTab, start,
-    runName, accSeries, pctAxis, hooks, FAIL_NOTE, MN, saveBlob, downloadPng, downloadCsv, slug, attemptBars, bytesStack, worldFaults, TABS };
+    runName, accSeries, pctAxis, hooks, FAIL_NOTE, MN, DESC, desc, RUN_GROUPS, runSelect, saveBlob, downloadPng, downloadCsv, slug, attemptBars, bytesStack, worldFaults, TABS };
   window.FL = FLAPI;
 })();

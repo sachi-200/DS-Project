@@ -1,0 +1,18 @@
+11:04:37 [worker 3] loaded shard: 12000 samples, classes [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+11:04:37 [worker 3] registered with coordinator 127.0.0.1:35087
+11:05:00 [worker 3] round 1: sent update (loss=0.1653, 17.11s)
+11:05:14 [worker 3] round 2: sent update (loss=0.0387, 12.64s)
+11:05:33 [worker 3] round 3: sent update (loss=0.0240, 12.71s)
+11:05:52 [worker 3] round 4: sent update (loss=0.0164, 12.90s)
+11:06:10 [worker 3] round 5: sent update (loss=0.0133, 12.86s)
+11:06:28 [worker 3] round 6: sent update (loss=0.0108, 13.31s)
+11:06:49 [worker 3] round 7: sent update (loss=0.0077, 16.40s)
+11:07:09 [worker 3] round 8: sent update (loss=0.0069, 16.82s)
+11:07:23 [worker 3] round 9: sent update (loss=0.0062, 12.80s)
+11:07:46 [worker 3] round 10: sent update (loss=0.0052, 16.97s)
+11:07:59 [worker 3] round 11: sent update (loss=0.0043, 12.86s)
+11:08:21 [worker 3] round 12: sent update (loss=0.0041, 16.77s)
+11:08:35 [worker 3] round 13: sent update (loss=0.0034, 12.64s)
+11:08:53 [worker 3] round 14: sent update (loss=0.0034, 12.77s)
+11:09:13 [worker 3] round 15: sent update (loss=0.0032, 13.45s)
+11:09:17 [worker 3] coordinator says shutdown: done

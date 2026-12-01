@@ -217,8 +217,7 @@
   function stopPlayer() { if (player) { player.playing = false; cancelAnimationFrame(player.raf); player = null; } }
 
   function runOptions() {
-    const groups = [["Single-node suite", FL.RUNS_NAMES.filter((n) => !n.startsWith("mn_"))], ["Multi-node (RCE)", FL.RUNS_NAMES.filter((n) => n.startsWith("mn_"))]];
-    return groups.map(([g, names]) => h("optgroup", { label: g }, names.map((n) => h("option", { value: n, selected: n === STATE.rpRun }, nm(n)))));
+    return FL.RUN_GROUPS.map(([g, names]) => h("optgroup", { label: g }, names.map((n) => h("option", { value: n, selected: n === STATE.rpRun, title: FL.desc(n) }, nm(n)))));
   }
   function configChips(name, run) {
     const c = run.config || {}, L = run.launcher || {}, chips = [];
@@ -248,7 +247,7 @@
     const mk = (t, title, fn) => h("button", { class: "mini big", title, onclick: fn }, t);
     const speedSeg = h("div", { class: "seg" }, [0.5, 1, 2, 4].map((sp) => h("button", { "aria-pressed": String(sp === 1), onclick(e) { P.speed = sp; speedSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } }, sp + "×")));
     v.append(h("div", { class: "controls" }, h("label", {}, "run ", sel), nm(name)));
-    v.append(h("p", { class: "lede" }, FL.FAIL_NOTE[name] || (FL.MN.find((x) => x.id === name) || {}).note || ""));
+    v.append(h("p", { class: "lede" }, FL.FAIL_NOTE[name] || (FL.MN.find((x) => x.id === name) || {}).note || FL.desc(name)));
     v.append(configChips(name, run));
     v.append(h("div", { style: "height:10px" }));
     const stats = h("div", { class: "rp-stats" });
@@ -331,11 +330,11 @@
   // ===========================================================================================
   // Compare runs
   // ===========================================================================================
-  const GROUPS = [["Baselines", ["centralized", "fl_iid", "fl_dirichlet", "fl_mixed", "fl_classes2"]], ["Stragglers", ["fl_straggler_wait", "fl_straggler_timeout"]],
-    ["Failures", ["fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart", "fl_bad_messages", "fl_quorum_lost"]],
-    ["Min participation", ["fl_minpart_2", "fl_minpart_4", "fl_minpart_5"]], ["Multi-node (RCE)", ["mn_iid_4w_118401", "mn_iid_4w_133035", "mn_classes2_4w", "mn_crash_4w", "mn_mixed_4w"]]];
+  const GROUPS = FL.RUN_GROUPS.map(([g, ns], i) => [g, i === 0 ? ["centralized", ...ns] : ns]);
   const PRESETS = [["Centralized vs FL", ["centralized", "fl_iid"]], ["IID vs non-IID", ["fl_iid", "fl_mixed", "fl_dirichlet", "fl_classes2"]], ["Stragglers", ["fl_iid", "fl_straggler_wait", "fl_straggler_timeout"]],
-    ["Failures", ["fl_iid", "fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart"]], ["Min participation", ["fl_minpart_2", "fl_minpart_4", "fl_minpart_5"]], ["Single vs multi-node", ["fl_iid", "mn_iid_4w_118401", "mn_iid_4w_133035", "mn_mixed_4w", "fl_mixed"]]];
+    ["Failures", ["fl_iid", "fl_worker_crash", "fl_worker_hang", "fl_worker_hang_nohb", "fl_coord_restart"]], ["Min participation", ["fl_minpart_2", "fl_minpart_4", "fl_minpart_5"]], ["Single vs multi-node", ["fl_iid", "mn_iid_4w_118401", "mn_iid_4w_133035", "mn_mixed_4w", "fl_mixed"]],
+    ["Non-IID crash", ["fl_classes2", "fl_classes2_crash", "fl_mixed", "fl_mixed_crash"]], ["4 / 5 / 6 workers", ["fl_iid_4w", "fl_iid", "fl_iid_6w"]],
+    ["Local epochs", ["fl_iid", "fl_iid_e2", "fl_iid_e5"]], ["Seeds", ["fl_iid", "fl_iid_s1", "fl_iid_s2", "fl_classes2", "fl_classes2_s1"]]].map(([l, ns]) => [l, ns.filter((n) => n === "centralized" || FL.D.runs[n])]).filter(([, ns]) => ns.length);
   const METRICS = [["acc_round", "accuracy · by round"], ["acc_time", "accuracy · by time"], ["loss_round", "test loss · by round"], ["rt", "round time"], ["mb_acc", "accuracy · by MB sent"]];
   const colOf = {};   // run -> colour slot, stable while the selection changes
 
@@ -350,7 +349,7 @@
     const picker = h("div", { class: "pick" });
     for (const [g, names] of GROUPS) picker.append(h("div", { class: "pick-g" }, h("div", { class: "pick-h" }, g), names.map((n) => {
       const on = sel.includes(n), disabled = !on && n !== "centralized" && nonCen >= 5, c = n === "centralized" ? css("--ink") : on ? slot(colOf[n]) : "transparent";
-      return h("label", { class: "pick-i" + (disabled ? " dis" : "") }, h("input", { type: "checkbox", checked: on, disabled, onchange(e) { STATE.cmp = e.target.checked ? [...sel, n] : sel.filter((x) => x !== n); FL.render(); } }), h("i", { style: `background:${c}` }), nm(n));
+      return h("label", { class: "pick-i" + (disabled ? " dis" : ""), title: n === "centralized" ? FL.desc("centralized") : FL.desc(n) }, h("input", { type: "checkbox", checked: on, disabled, onchange(e) { STATE.cmp = e.target.checked ? [...sel, n] : sel.filter((x) => x !== n); FL.render(); } }), h("i", { style: `background:${c}` }), nm(n));
     })));
     v.append(h("div", { class: "card" }, picker));
     v.append(h("div", { style: "height:12px" }));

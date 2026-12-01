@@ -11,7 +11,7 @@
   const center = (el, fx = 0.5) => { const b = el.getBoundingClientRect(); return [b.left + b.width * fx, b.top + b.height / 2]; };
   try {
     FL.start(); await sleep(100);
-    ok("tabs", FL.TABS.length === 12, FL.TABS.map((t) => t[0]).join(","));
+    ok("tabs", FL.TABS.length === 13, FL.TABS.map((t) => t[0]).join(","));
     // --- keyboard: digits and brackets
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "3" })); ok("key 3 -> data tab", FL.STATE.tab === "data", FL.STATE.tab);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "]" })); ok("key ] -> next tab", FL.STATE.tab === "comm", FL.STATE.tab);
@@ -77,7 +77,7 @@
     ok("heatmap column opens that attempt", FL.STATE.tab === "replay" && FL.STATE.rpRun === "fl_worker_crash", `att ${FL.STATE.rpAtt}`);
     // --- every tab renders without throwing
     const errs = []; for (const [k] of FL.TABS) { try { FL.go(k); await sleep(20); if (!document.querySelector("#view h2")) errs.push(k + ": no heading"); } catch (e) { errs.push(k + ": " + e.message); } }
-    ok("all 12 tabs render", errs.length === 0, errs.join("; "));
+    ok("all 13 tabs render", errs.length === 0, errs.join("; "));
   } catch (e) { R.CRASH = e.message + " @ " + (e.stack || "").split("\n")[1]; }
   const failed = Object.entries(R).filter(([, v]) => !/^PASS/.test(v)).length;
   document.body.style.cssText = "font:14px monospace;padding:20px;background:#fff;color:#000";

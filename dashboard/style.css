@@ -69,6 +69,7 @@ nav.tabs button:focus-visible { outline: 2px solid var(--c0); outline-offset: 1p
 h2 { font: 700 26px/1.2 var(--serif); margin: 4px 0 4px; }
 h2 .sheet { font: 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--rust, var(--c1)); display: block; margin-bottom: 2px; }
 h3 { font: 700 17px var(--serif); margin: 0 0 2px; }
+h3.subhead { font-size: 20px; margin: 34px 0 4px; padding-top: 14px; border-top: 1px solid var(--grid); }
 p.lede { color: var(--ink-2); max-width: 78ch; margin: 4px 0 18px; }
 .note { font: 13px/1.5 var(--serif); color: var(--ink-2); font-style: italic; margin: 6px 0 0; max-width: 90ch; }
 .note b { font-style: normal; color: var(--ink); }

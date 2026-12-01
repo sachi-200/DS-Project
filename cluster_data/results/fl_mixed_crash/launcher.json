@@ -1,0 +1,17 @@
+{
+  "name": "fl_mixed_crash",
+  "partition": "data/partitions/mixed_5.npz",
+  "workers": 5,
+  "seed": 0,
+  "faults": {
+    "4": [
+      "--crash-at-round=8"
+    ]
+  },
+  "worker_args": [],
+  "coordinator_args": [
+    "--rounds",
+    "30"
+  ],
+  "restart_coordinator": false
+}

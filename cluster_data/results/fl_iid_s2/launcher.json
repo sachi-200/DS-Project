@@ -1,0 +1,13 @@
+{
+  "name": "fl_iid_s2",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "seed": 2,
+  "faults": {},
+  "worker_args": [],
+  "coordinator_args": [
+    "--rounds",
+    "30"
+  ],
+  "restart_coordinator": false
+}

@@ -1,0 +1,15 @@
+{
+  "name": "fl_iid_e2",
+  "partition": "data/partitions/iid_5.npz",
+  "workers": 5,
+  "seed": 0,
+  "faults": {},
+  "worker_args": [],
+  "coordinator_args": [
+    "--rounds",
+    "15",
+    "--local-epochs",
+    "2"
+  ],
+  "restart_coordinator": false
+}

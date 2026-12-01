@@ -1,0 +1,13 @@
+{
+  "name": "fl_iid_6w",
+  "partition": "data/partitions/iid_6.npz",
+  "workers": 6,
+  "seed": 0,
+  "faults": {},
+  "worker_args": [],
+  "coordinator_args": [
+    "--rounds",
+    "30"
+  ],
+  "restart_coordinator": false
+}

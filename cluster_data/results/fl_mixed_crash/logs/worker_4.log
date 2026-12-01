@@ -1,0 +1,10 @@
+10:52:58 [worker 4] loaded shard: 2458 samples, classes [2, 3]
+10:52:58 [worker 4] registered with coordinator 127.0.0.1:36411
+10:53:00 [worker 4] round 1: sent update (loss=0.4321, 0.56s)
+10:53:05 [worker 4] round 2: sent update (loss=0.0727, 0.56s)
+10:53:10 [worker 4] round 3: sent update (loss=0.0370, 0.54s)
+10:53:15 [worker 4] round 4: sent update (loss=0.0345, 0.53s)
+10:53:20 [worker 4] round 5: sent update (loss=0.0286, 0.77s)
+10:53:26 [worker 4] round 6: sent update (loss=0.0198, 0.74s)
+10:53:31 [worker 4] round 7: sent update (loss=0.0184, 0.76s)
+10:53:35 [worker 4] simulated crash at round 8

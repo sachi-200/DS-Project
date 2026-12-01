@@ -66,30 +66,31 @@ lost to a real (not injected) disconnect was never resent; rounds whose workers 
 `fl_classes2` curve is identical to the cluster run up to the crash round, so the fixes did not change
 training.
 
-## 7. `verify.py` (automatic, 103 checks on the current data, all pass)
+## 7. `verify.py` (automatic, 172 checks over 31 runs, all pass)
 Run `python3 verify.py` from the repo root. It checks, for every run:
 1. Splits are disjoint and match the real MNIST labels.
 2. Round logs: ids only go up, version +1 on commit and unchanged on abort, commit only when enough workers answered, bytes = workers × model size.
 3. `summary.csv` and the dashboard data match the raw result files.
 4. Centralized and federated runs use the same settings (batch 32, lr 0.05, seed 0, 1 local epoch).
 5. Straggler runs close at the deadline and reject the late worker; a higher minimum-participation threshold gives more aborted rounds; heartbeats cut hang time.
-6. The extra experiments, once their results are in `cluster_data/` (skipped until then): the crashed
-   worker in the non-IID runs never comes back and later rounds still commit; 4/6-worker runs use every
-   worker; local-epoch and seed runs used the settings their names say.
+6. The extra experiments (`experiments_extra.sh`, run on RCE): the crashed worker in the non-IID runs never
+   comes back and later rounds still commit (2-classes: 95.1% → 78.4% once digits 4 and 5 are lost; mixed:
+   unchanged at 99.25%); 4/6-worker runs use every worker; local-epoch and seed runs used the settings their
+   names say.
 
 ## 8. The dashboard itself (automatic)
-- `node dashboard/tests/derive.test.js`: for every attempt of all 20 runs, the worker stories used by the replay
-  add up (FedAvg shares sum to 1, accepted workers and sample counts match `rounds.csv`; 485 attempts, 0 mismatches).
+- `node dashboard/tests/derive.test.js`: for every attempt of all 31 runs, the worker stories used by the replay
+  add up (FedAvg shares sum to 1, accepted workers and sample counts match `rounds.csv`; 785 attempts, 0 mismatches).
   Across all runs it finds exactly one "invalid update" (the injected NaN) and 7 worker deaths, as injected.
 - `dashboard/tests/selftest.html`: open it in a browser (about 15 s). It drives the real page with synthetic
   clicks and keys: tab shortcuts, legend toggle, drag-to-zoom, click a chart point to open the replay, replay
-  play/pause/step/jump, URL state, theme, CSV and PNG export, and that all 12 sheets render. 25 checks, all pass.
+  play/pause/step/jump, URL state, theme, CSV and PNG export, and that all 13 sheets render. 25 checks, all pass.
 - Looked at screenshots of the new sheets and the changed ones in light mode, and of the replay in dark mode (you also checked the Communication sheet in dark mode). The other sheets in dark mode were not re-checked.
 
 ## What we did NOT check
-- Only one seed per experiment so far, so differences of a few hundredths of a percent are noise
-  (`experiments_extra.sh` adds seeds 1 and 2 for IID and 2-classes).
-- Multi-node runs have 4 workers (single-node used 5), and only a worker crash was tried across nodes
-  (`experiments_extra.sh` lists straggler and hang runs for the cluster).
+- Three seeds only for IID (99.24% ± 0.11) and 2-classes (95.27% ± 0.50); every other experiment has one
+  seed, so differences of about 0.1 points between IID-like runs are noise.
+- Multi-node runs have 4 workers, and only a worker crash was tried across nodes (the straggler and hang
+  sbatch lines in `experiments_extra.sh` were not run).
 - The dashboard was tested in headless Chrome only (not Firefox or Safari); hover tooltips were checked by eye in screenshots, not by script.
-- The final report is not written yet.
+- The final report is in `report/` (`node report/build_report.js` rebuilds the .docx).

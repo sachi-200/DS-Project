@@ -173,8 +173,10 @@ gives per-worker flags to either sbatch script.
 ## Dashboard
 
 `dashboard/index.html` is a static, dependency-free page. Open it by double-clicking; it needs no server.
-Twelve sheets: overview, centralized vs FL, data splits, communication, stragglers, failures, minimum
-participation, multi-node, **round replay**, **compare runs**, run explorer, method and limits.
+Thirteen sheets: overview, centralized vs FL, data splits, communication, stragglers, failures, minimum
+participation, multi-node, **more experiments** (non-IID crashes, 4-6 workers, local epochs, seeds),
+**round replay**, **compare runs**, run explorer, method and limits. Every run picker groups the runs by
+experiment and shows a one-line description of the selected run.
 
 - **Round replay**: an animated coordinator and workers. Play, pause, step or scrub through any run and watch
   the model go out, the updates come back (or arrive late, get rejected, or never come because the worker died),
