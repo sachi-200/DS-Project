@@ -189,6 +189,14 @@ experiment and shows a one-line description of the selected run.
   sheet, `[` and `]` step through them. The theme button cycles system / light / dark.
 
 To refresh it after new runs, copy `results/` and `figures/` from the cluster into `cluster_data/` and
-run `python3 build_dashboard.py`. Checks: `python3 -m pytest tests` (code), `python3 verify.py` (data),
+run `python3 build_dashboard.py`.
+
+**Live version (Streamlit).** `dashboard_app/streamlit_app.py` serves the same page through Streamlit. It
+rebuilds the data from `cluster_data/` on start (into a temporary file; nothing in the repo is changed),
+so after pushing new results or dashboard changes the deployed app shows them without running
+`build_dashboard.py`. Deploy on [Streamlit Community Cloud](https://share.streamlit.io) with repository
+this repo, branch `main` and main file `dashboard_app/streamlit_app.py`; it redeploys on every push.
+`dashboard_app/requirements.txt` only lists Streamlit, so the cloud does not install PyTorch. Locally:
+`pip install streamlit && streamlit run dashboard_app/streamlit_app.py`. Checks: `python3 -m pytest tests` (code), `python3 verify.py` (data),
 `node dashboard/tests/derive.test.js` (replay logic) and `dashboard/tests/selftest.html` (interactions,
 expect "all 25 checks passed").
